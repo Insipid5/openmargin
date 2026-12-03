@@ -1,0 +1,115 @@
+/*
+ * Meter: a brushed-aluminium instrument (Teenage Engineering, Braun). Three
+ * levels: the desk (page), the device (main stage), recessed modules (panels).
+ * Geist for words, Geist Mono for figures and lowercase engraved labels, Doto
+ * for the dot-matrix screen. Monochrome; signal orange only for danger.
+ */
+[data-theme="meter"] {
+  /* surfaces */
+  --bg: light-dark(#d3d5d0, #0c0d0c);
+  --surface: light-dark(#eeefeb, #232422);
+  --surface-2: light-dark(#e2e3df, #2b2c29);
+  --border: light-dark(rgb(26 27 25 / 0.12), rgb(255 255 255 / 0.08));
+  --border-strong: light-dark(rgb(26 27 25 / 0.26), rgb(255 255 255 / 0.17));
+
+  /* text */
+  --fg: light-dark(#1a1b19, #ecede8);
+  --fg-2: light-dark(#363833, #c9cbc4);
+  --muted: light-dark(#5b5e58, #a3a69e);
+  --ink: light-dark(#1a1b19, #ecede8);
+
+  /* meaning: profit is plain ink, loss is the signal */
+  --profit: light-dark(#1a1b19, #ecede8);
+  --profit-soft: light-dark(#d6d8d2, #34352f);
+  --loss: light-dark(#c13d0b, #ff7a45);
+  --loss-soft: light-dark(#f6ddd2, #3a1d10);
+  --spend: light-dark(#5b5e58, #a3a69e);
+  --warn: light-dark(#7c5200, #e8b45a);
+  --neutral-bar: light-dark(#b9bbb5, #3a3b38);
+  --grid: light-dark(rgb(26 27 25 / 0.09), rgb(255 255 255 / 0.06));
+  --ring: light-dark(#1a1b19, #ecede8);
+
+  /* actions: a dark key in light mode, a light key in dark */
+  --primary: light-dark(#1a1b19, #ecede8);
+  --on-primary: light-dark(#f6f6f3, #121311);
+
+  /* navigation: engraved on the desk, the active item is a raised key */
+  --nav-bg: transparent;
+  --nav-fg: var(--fg);
+  --nav-muted: var(--muted);
+  --nav-active-bg: light-dark(#f6f6f3, #2e2f2c);
+  --nav-active-fg: var(--fg);
+  --nav-hover: light-dark(rgb(26 27 25 / 0.06), rgb(255 255 255 / 0.05));
+  --nav-border: transparent;
+
+  /* "paper" = the black LED screen */
+  --paper: light-dark(#121311, #070807);
+  --paper-ink: #f3f2ea;
+  --paper-muted: #9c9b93;
+  --paper-rule: #3c3d39;
+  --paper-profit: #f3f2ea;
+  --paper-loss: #ff6a2e;
+  --stamp: #ff5a1f;
+
+  /* screen and signal */
+  --screen: light-dark(#121311, #070807);
+  --led: #f3f2ea;
+  --led-dim: rgb(243 242 234 / 0.55);
+  --led-off: rgb(243 242 234 / 0.075);
+  --signal: #ff5a1f;
+  --key: light-dark(#f6f6f3, #2e2f2c);
+  --alu: light-dark(#e4e5e1, #1b1c1b);
+  --alu-2: light-dark(#d9dad5, #222321);
+
+  /* charts */
+  --chart-profit: light-dark(#1a1b19, #e6e7e1);
+  --chart-loss: #ff5a1f;
+  --chart-spend: light-dark(#7d8079, #8a8d85);
+  --chart-neutral: light-dark(rgb(26 27 25 / 0.1), rgb(255 255 255 / 0.08));
+  --chart-ink: var(--fg);
+  --chart-grid: var(--grid);
+  --chart-axis: var(--muted);
+  --chart-spend-dash: 4 3;
+  --chart-font: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* type */
+  --font-ui: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-num: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-dot: var(--font-doto), var(--font-geist-mono), ui-monospace, monospace;
+  --display-weight: 620;
+  --display-stretch: 100%;
+  --display-tracking: -0.035em;
+
+  /* labels and rules: engraved lowercase mono */
+  --label-font: var(--font-num);
+  --label-transform: lowercase;
+  --label-tracking: 0.01em;
+  --label-size: 11.5px;
+  --rule-style: solid;
+
+  /* shape */
+  --radius-panel: 16px;
+  --radius-control: 9px;
+  --panel-edge: transparent;
+  --rim:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.07)),
+    inset 0 -1px 0 light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.4)),
+    0 1px 2px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.5)),
+    0 8px 18px -10px light-dark(rgb(0 0 0 / 0.25), rgb(0 0 0 / 0.7));
+  --shadow:
+    inset 0 1px 2px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.5)),
+    inset 0 0 0 1px var(--border);
+  --shadow-pop:
+    0 18px 40px -16px rgb(0 0 0 / 0.45),
+    0 0 0 1px var(--border-strong);
+  --paper-shadow: none;
+
+  /* material: no glass; the backdrop is brushed metal */
+  --backdrop: none;
+  --bloom:
+    repeating-linear-gradient(90deg, transparent 0 2px, light-dark(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.012)) 2px 3px, light-dark(rgb(0 0 0 / 0.014), transparent) 3px 5px);
+
+  --mark-bg: var(--fg);
+  --mark-fg: var(--bg);
+}

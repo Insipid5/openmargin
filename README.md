@@ -1,0 +1,299 @@
+<a href="https://insipid5.github.io/openmargin/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
+    <img alt="OpenMargin: know your true profit, every day. The open-source alternative to Triple Whale." src="docs/images/banner-light.png" width="100%">
+  </picture>
+</a>
+
+<h3 align="center">The open-source alternative to Triple Whale. Know your true profit, every day.</h3>
+
+<p align="center">
+  A self-hosted profit dashboard for Shopify stores that run ads.<br>
+  Net profit per day after cost of goods, shipping, payment fees, ad spend and fixed costs, printed like a receipt.
+  <br>
+  <br>
+  <b><a href="https://insipid5.github.io/openmargin/">Website</a></b> ·
+  <b><a href="https://openmargin-demo-production.up.railway.app">Live demo</a></b> ·
+  <b><a href="#install">Install</a></b> ·
+  <b><a href="#connecting-shopify-and-meta">Connect guide</a></b> ·
+  <b><a href="docs/api.md">API &amp; MCP</a></b> ·
+  <b><a href="https://github.com/Insipid5/openmargin/issues">Issues</a></b>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-1D3CE6" alt="License: AGPL-3.0"></a>
+  <a href="https://github.com/Insipid5/openmargin/actions/workflows/ci.yml"><img src="https://github.com/Insipid5/openmargin/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Insipid5/openmargin/stargazers"><img src="https://img.shields.io/github/stars/Insipid5/openmargin?color=1D3CE6" alt="GitHub stars"></a>
+</p>
+
+<img src="docs/images/demo.gif" alt="The demo store: the Overview receipt prints, the day's first loss-making order opens as a receipt with a LOSS stamp, the profit change is split line by line, then the theme picker switches from Till to Halo to Meter and back" width="100%">
+
+Try it in the browser with the [live demo](https://openmargin-demo-production.up.railway.app) (a read-only generated store), or locally with Node.js 20.9+ and no API keys:
+
+```bash
+git clone https://github.com/Insipid5/openmargin.git && cd openmargin
+npm install
+npm run demo    # then open http://127.0.0.1:3000
+```
+
+## What is OpenMargin?
+
+OpenMargin is a free, open-source profit dashboard for Shopify stores that run ads. It pulls your orders, refunds and product costs from Shopify and your ad spend from Meta, adds spend from other channels that you type in or import, subtracts shipping, payment fees and fixed costs, and shows what you kept each day.
+
+It is one Next.js app with its own database. You run it on your own server with your own API keys; nothing is sent anywhere else unless you add a digest channel or a summary model yourself. Triple Whale has a free plan; its paid plans start at about $219 a month according to [a third-party pricing snapshot](https://venon.io/blog/triple-whale-pricing) (July 2026, checked Dec 2026), and they are [12-month subscriptions](https://www.triplewhale.com/pricing). OpenMargin does far less than Triple Whale, but the daily profit numbers are free to self-host, with no contract.
+
+## Why OpenMargin?
+
+- **No contract, no revenue-based pricing.** Self-host for free. Your bill does not grow because your store did.
+- **Your data stays with you.** Orders, costs and ad spend live in your own database. Shopify and Meta credentials are encrypted with AES-256-GCM before they are stored.
+- **No telemetry.** The app only talks to the Shopify and Meta APIs you connect, to the digest channels and summary model you add yourself, and, only when an ad account's currency differs from its store's (or you switch on daily rates for All stores), to the European Central Bank's public rate file at `www.ecb.europa.eu`, which receives no data about your store.
+- **Numbers you can check.** Every headline figure has its formula one click away, every order opens as a receipt, and Shopify's "Total sales" sits next to net revenue so you can reconcile.
+- **Small and readable.** One app, one database, plain TypeScript formulas with unit tests. Read it, fork it, change a formula.
+
+## Features
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
+  <img alt="Overview of the demo store: the true profit receipt for the last 30 days with every cost line down to net profit, the daily profit and ad spend chart, and tiles for net revenue, AOV, MER, break-even MER, contribution margin, new customers, CAC and new-customer ROAS" src="docs/images/overview-light.png" width="100%">
+</picture>
+
+- **Net profit per day**: net revenue minus cost of goods, shipping and fulfilment, payment fees, ad spend and fixed costs, as a receipt, a daily chart and a revenue-to-profit waterfall. Ranges of 7, 30, 90 days or custom, compared with the period before.
+- **MER and break-even MER**: store revenue ÷ total ad spend (2.84× means $2.84 of revenue per $1 of ads), next to what Meta reports, and the MER at which ads pay for themselves.
+- **CAC and new-customer ROAS**: ad spend per first-time customer, and first-order revenue ÷ ad spend.
+- **Meta campaigns against break-even**: campaigns, ad sets and ads with spend, purchases, CPA, CTR, Meta-reported ROAS and ROAS capped at your real store revenue, flagged when they are below break-even.
+- **Pixel attribution**: a Shopify custom pixel generated per store (copy, paste into Customer events) records visits, UTM tags, ad click ids and referrers, with consent checked through Shopify's Customer Privacy API and no emails, phones or IP addresses stored. Orders are joined to their journeys and credited per channel and campaign under first click, last click, last non-direct, linear or position-based (40/20/40) with a lookback you choose, split in whole cents. ROAS and profit after ads per channel, pixel revenue next to Meta-reported per campaign, a journey timeline on every order, and warnings when events stop or the match rate drops. See [docs/pixel.md](docs/pixel.md).
+- **Daily digest and alerts**: yesterday's net profit as a plain-text receipt (every cost line, vs the 7-day average, best and worst product, the losing campaign) to email, Slack, Discord or Telegram, plus alerts for profit under a line, MER below break-even, an ad spend spike, a failing sync and products without a cost. Sent from the existing cron call; **Send test** sends one now. See [docs/digest.md](docs/digest.md).
+- **Data health and per-order receipts**: products without a cost, failed or stale syncs, days where Shopify's own order totals differ from net revenue + tax (with the difference and the orders behind it), and Meta spend on days without orders. Every order opens a receipt with each step from gross sales to profit and the rule behind each number.
+- **Break-even ROAS and max CPA per product**: units, net sales, refunds, refund rate, COGS, gross profit and margin per product and variant, plus the ROAS at which ads for that product break even and the most one order of it can cost to acquire, from the product's own margin after COGS, shipping and fees.
+- **Ad spend from any channel**: type in or import (CSV) daily spend for Google, TikTok, Microsoft (Bing), Pinterest or other channels, with optional conversions and value. It counts in ad spend, MER, CAC and net profit, and shows next to Meta on the Ads page with a channel filter. There is no Google or TikTok connector yet; this is manual.
+- **Dated COGS ledger**: a unit cost per variant with the date it applies from, typed in or imported and exported as CSV. Each order uses the cost valid on its order day; a cost change in Shopify becomes a new dated entry at the next sync. Older orders keep the cost they were first synced with. See [docs/cogs-ledger.md](docs/cogs-ledger.md).
+- **Why profit changed**: the change in net profit against the previous period split into orders, revenue per order, refunds, COGS, shipping, fees, ad spend and fixed costs, adding up to the cent. An optional plain-language summary comes from a local Ollama model or an OpenAI- or Anthropic-compatible endpoint with your key; it is off by default and only sends those totals.
+- **Read-only API and MCP server**: hashed, revocable read-only tokens for JSON endpoints (summary, daily, products, campaigns, cohorts, profit change, attribution, order journeys), an MCP server over HTTP and stdio with eight tools for Claude and other assistants, and a CSV link for Google Sheets' `IMPORTDATA`. See [docs/api.md](docs/api.md).
+- **Customer cohorts**: revenue per customer 30, 60 and 90 days after the first order, by first-order month, with repeat rate, CAC per month and gross-margin LTV:CAC.
+- **Cost rules you set once**: a payment fee per gateway (% + fixed), a carrier cost per shipping method, a fulfilment cost per order, monthly fixed costs. Every report recalculates when you save.
+- **Daily P&L as CSV**: every cost line per day, for your accountant or your own spreadsheet.
+- **Three themes, light and dark**: Till, Halo and Meter; see [Pick your theme](#pick-your-theme).
+- **Installable on a phone**: a web app manifest and icons, so the dashboard can be added to the home screen.
+- **VAT-inclusive stores**: tax inside prices is taken out of revenue, so EU, UK, Swiss and Australian stores are not overstated.
+- **Several stores in one install**: each store has its own Shopify and Meta connections, costs, COGS ledger, digest and API tokens; switch between them in the sidebar. **All stores** on the Overview adds them up in one reporting currency, converted at rates you type in or fetch daily from the European Central Bank, and says which rates it used. See [docs/multi-store.md](docs/multi-store.md).
+- **Team logins**: accounts for an owner, admins and read-only analysts, with access per store, single-use invitation links, optional two-factor sign-in (TOTP, with recovery codes), sign-out everywhere and an audit log of sign-ins and changes. See [docs/teams.md](docs/teams.md).
+- **Demo mode**: `npm run demo` starts two generated stores (a US coffee store and a small EU tea store in EUR); no API keys needed.
+
+<table>
+  <tr>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/order-receipt-dark.png"><img src="docs/images/order-receipt-light.png" alt="Receipt for the demo's first order that lost money today: gross sales, a large discount, cost of goods, shipping and fulfilment, payment fee and its share of the day's ad spend, ending in a loss with a red LOSS stamp"></picture><p align="center"><b>Every order as a receipt</b></p></td>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/profit-change-dark.png"><img src="docs/images/profit-change-light.png" alt="Why profit changed: the change in net profit against the previous 30 days, split into orders, revenue per order, refunds, cost of goods, shipping, fees, ad spend and fixed costs, adding up to the cent"></picture><p align="center"><b>Why profit changed</b></p></td>
+  </tr>
+  <tr>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/products-dark.png"><img src="docs/images/products-light.png" alt="Profit by product with units, net sales, refunds, cost of goods, gross profit, margin, break-even ROAS and max CPA"></picture><p align="center"><b>Break-even ROAS and max CPA per product</b></p></td>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/ads-dark.png"><img src="docs/images/ads-light.png" alt="Ads page: return on ad spend by campaign against the break-even line for Meta, Google and TikTok spend, with a LOSING stamp on the campaigns below it"></picture><p align="center"><b>Campaigns from every channel against break-even</b></p></td>
+  </tr>
+  <tr>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/attribution-dark.png"><img src="docs/images/attribution-light.png" alt="Attribution page of the demo store: revenue, ROAS and profit after ads per channel and campaign from the store's own pixel, under the chosen attribution model, with the match rate"></picture><p align="center"><b>Pixel attribution per channel and campaign</b></p></td>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/all-stores-dark.png"><img src="docs/images/all-stores-light.png" alt="All stores view: a US store in dollars and an EU store in euros added up in one reporting currency, with the rate used and a by-store table"></picture><p align="center"><b>Several stores, one reporting currency</b></p></td>
+  </tr>
+  <tr>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/digest-dark.png"><img src="docs/images/digest-light.png" alt="Digest and alerts: yesterday's profit printed as a plain-text slip, with the alert rules and channels next to it"></picture><p align="center"><b>The daily digest slip</b></p></td>
+    <td width="50%" align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/mobile-dark.png"><img src="docs/images/mobile-light.png" alt="The overview on a phone, 390 pixels wide, with the true profit receipt" width="240"></picture><p align="center"><b>On a phone</b></p></td>
+  </tr>
+</table>
+
+## Pick your theme
+
+Three looks for the same numbers, each in light and dark. Pick one per browser in **Costs &amp; settings › Appearance**, or set it for the whole install with `DEFAULT_THEME`.
+
+<table>
+  <tr>
+    <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png"><img src="docs/images/overview-light.png" alt="Till theme: the overview as a thermal receipt on Klein blue"></picture></td>
+    <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/theme-halo-dark.png"><img src="docs/images/theme-halo-light.png" alt="Halo theme: frosted glass with a profit ring where every cost carves a grey slice"></picture></td>
+    <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/theme-meter-dark.png"><img src="docs/images/theme-meter-light.png" alt="Meter theme: an aluminium instrument with a dot-matrix profit readout and a needle for MER"></picture></td>
+  </tr>
+  <tr>
+    <td><b>Till</b> (default): thermal receipts on Klein blue. Every day closes with a printed slip; red stamps only for losses.</td>
+    <td><b>Halo</b>: frosted glass. Revenue is a full ring; every cost carves a grey slice and the arc left is your profit.</td>
+    <td><b>Meter</b>: an aluminium instrument. A dot-matrix profit readout, a needle for MER against break-even, faders for products.</td>
+  </tr>
+</table>
+
+## OpenMargin vs Triple Whale
+
+<!-- compare:start -->
+| Feature | **OpenMargin** | Triple Whale |
+|:---|:---:|:---:|
+| Price <sup>1</sup> | Free to self-host | Free plan; paid from about $219/mo |
+| Commitment on paid plans <sup>2</sup> | None | 12-month subscription |
+| Source code you can read and change | ✅ | ❌ |
+| Where your data is stored | Your server | Vendor's cloud |
+| True profit after COGS, shipping, fees, ad spend and fixed costs | ✅ | ✅ |
+| MER (blended ROAS) and CAC | ✅ | ✅ |
+| Profit per Meta campaign <sup>3</sup> | ◐ | ✅ |
+| Profit by product | ✅ | ✅ |
+| Revenue cohorts by first-order month | ✅ | ✅ |
+| Several stores in one dashboard | ✅ | ✅ |
+| Team logins with roles | ✅ | ✅ |
+| Pixel-based multi-touch attribution <sup>4</sup> | ◐ | ✅ |
+| Ad platforms beyond Meta <sup>5</sup> | ◐ | ✅ |
+
+<sup>1</sup> Triple Whale publishes no prices on its [pricing page](https://www.triplewhale.com/pricing). About $219/month for the paid Foundation plan under $250K yearly revenue is from [a third-party pricing snapshot](https://venon.io/blog/triple-whale-pricing) (July 2026, citing Triple Whale's Shopify listing), checked Dec 2026; ask Triple Whale for a current quote.  
+<sup>2</sup> Per Triple Whale's [pricing page](https://www.triplewhale.com/pricing): paid plans are 12-month subscriptions, billed monthly or yearly. The free plan has no commitment.  
+<sup>3</sup> From OpenMargin's own pixel on the Attribution page (visitors who allow cookies). The Ads page also shows an estimate that caps Meta's attributed revenue at store revenue.  
+<sup>4</sup> OpenMargin: a Shopify custom pixel with five models; only visitors who allow analytics and marketing cookies. Not yet run on a live shop.  
+<sup>5</sup> OpenMargin: Meta is synced; other channels' daily spend is typed in or imported from CSV. No Google or TikTok connector yet.
+
+OpenMargin is young. Triple Whale does far more; this table is about the profit numbers most stores check every day. Triple Whale details checked 3 Dec 2026 from its [pricing page](https://www.triplewhale.com/pricing) and third-party pricing snapshots. OpenMargin is not affiliated with, endorsed by or sponsored by Triple Whale Inc., Shopify Inc. or Meta Platforms, Inc. Names are trademarks of their owners.
+
+[Full comparison](https://insipid5.github.io/openmargin/openmargin-vs-triple-whale/).
+<!-- compare:end -->
+
+## Install
+
+OpenMargin needs a password, a secret and somewhere to keep its data:
+
+- `ADMIN_PASSWORD`: at least 12 characters. The first sign-in with any email and this password creates the owner account; after that it only works as the owner's recovery path ([docs/teams.md](docs/teams.md)). Without it, and without accounts, a production server shows a locked login and no data.
+- `APP_SECRET`: encrypts your Shopify and Meta credentials and signs the login cookie. Generate it with `openssl rand -base64 32` and keep it: if it changes, you have to reconnect Shopify and Meta. A production server refuses to start without it.
+- A database: Postgres via `DATABASE_URL`, or nothing at all, in which case the embedded database ([PGlite](https://pglite.dev)) is stored in `DATA_DIR` (default `./data`). Migrations run on start.
+
+Every variable is described in [docs/environment.md](docs/environment.md).
+
+### Docker Compose (app + Postgres)
+
+```bash
+git clone https://github.com/Insipid5/openmargin.git && cd openmargin
+cp docs/environment.example .env    # then set APP_SECRET and ADMIN_PASSWORD in it
+docker compose up -d
+```
+
+Open http://localhost:3000, sign in with your email and `ADMIN_PASSWORD` (that creates the owner account), and go to **Connections** to paste your keys (see below). Every variable in `.env` reaches the app. Compose publishes the app on `127.0.0.1:3000` only, so nothing else on the network reaches it over plain HTTP: put HTTPS in front on the same machine (for example Caddy) and set `TRUST_PROXY=1` so the login throttle sees each visitor's real address, or change the port line to `"3000:3000"` for a trusted home network.
+
+### Railway, from this repository
+
+The repository has a `railway.json` that builds the Dockerfile and checks `/api/health`; the live demo runs this way. There is no one-click template yet; set it up by hand:
+
+1. Fork this repository, then in Railway create a project with **Deploy from GitHub repo** and pick your fork.
+2. Add a **Postgres** database to the project. Without it the embedded database lives inside the container and is lost on every deploy.
+3. On the app service, set the variables `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`, `APP_SECRET`, `ADMIN_PASSWORD`, `COOKIE_SECURE` = `true` and `TRUST_PROXY` = `1`.
+4. Generate a domain under **Settings › Networking** and open it.
+
+### Node (npm), without Docker
+
+```bash
+npm install
+npm run build
+cp docs/environment.example .env   # once; then set APP_SECRET and ADMIN_PASSWORD in it
+npm start                          # reads .env every time it starts
+```
+
+Generate `APP_SECRET` once (`openssl rand -base64 32`) and write it into `.env`; never generate it in the start command, because a new secret signs everyone out and makes the saved Shopify and Meta credentials unreadable. [docs/environment.md](docs/environment.md#template) has a one-line way to fill it in. Set `DATABASE_URL=postgres://…` in `.env` to use Postgres instead of the embedded database.
+
+Opening it over plain HTTP from another machine (for example `http://nas.lan:3000`) works: the login cookie is only marked `Secure` when the request came over HTTPS, directly or through a proxy that sends `X-Forwarded-Proto: https`.
+
+### Scheduled syncs
+
+Syncs start when you connect a source and when you press **Sync now**. For automatic syncs, and for the daily digest and alerts, set `CRON_SECRET` and call the endpoint from any scheduler (crontab, GitHub Actions, Railway cron), about once an hour:
+
+```bash
+curl -X POST "$APP_URL/api/cron/sync" -H "Authorization: Bearer $CRON_SECRET"
+```
+
+`APP_URL` is where your copy is served. Without `CRON_SECRET` the endpoint is switched off. The answer is `200` with each connector's result, also when one of them failed (an expired Meta token while Shopify synced gives `"partial": true`, and the error shows on Connections); it is `500` only when nothing synced, so a scheduler that alerts on errors stays quiet for a partial failure. The same call sends the daily digest once a day after the hour you pick; email needs `SMTP_FROM` plus `RESEND_API_KEY`, `BREVO_API_KEY` or `SMTP_URL` ([docs/digest.md](docs/digest.md)).
+
+### Connecting Shopify and Meta
+
+The **Connections** page in the app has the same steps next to the forms. Access is read-only; nothing in your store or ad account changes.
+
+**Shopify** (Dev Dashboard app with client credentials):
+
+1. Open the [Shopify Dev Dashboard](https://dev.shopify.com) with the account that owns the store, and create an app.
+2. On the app's version, select the Admin API scopes `read_orders`, `read_products`, `read_inventory` and `read_customers`. Under protected customer data, declare that the app reads customer data, so orders include their customer.
+3. Release the version and install the app on your store. The store must belong to the same Shopify organization as the app (that is how Shopify's client credentials grant works).
+4. Copy the **client ID** and **client secret** from the app's settings and paste them in OpenMargin with your `.myshopify.com` domain.
+5. **Optional, for more than 60 days of history.** Without `read_all_orders` Shopify returns only the last 60 days of orders (and returning customers can look new); everything else works, and Connections shows a warning. Shopify rejects that scope as "invalid" until you ask for it: first request access to the **Read all orders** scope in the app's API access requests, then add `read_all_orders` to a new version, release it, approve the update on the store and reconnect.
+
+OpenMargin reads the scopes Shopify actually granted and shows a warning naming any that are missing. If you have an Admin API access token (`shpat_…`) from a custom app created in the Shopify admin, you can paste that instead.
+
+**Meta Ads** (system-user token):
+
+1. In Meta Business Settings, go to **Users › System users** and add a system user (the Employee role is enough).
+2. Assign your ad account to it with permission to view performance.
+3. Click **Generate new token**, pick any app in your business, tick `ads_read` and leave the expiry at **Never**. System-user tokens do not expire; a token from the Graph API Explorer or your own user expires within hours or 60 days, and the sync then stops with "Meta rejected the access token".
+4. Copy the ad account ID from Ads Manager (the number after `act=` in the URL) and paste both in OpenMargin.
+
+The first sync reads up to 365 days of orders and ad data and saves its progress page by page; the **Sync log** shows how far it is. An ad account in another currency than the store is converted per day at the European Central Bank's reference rate (typed-in rates where the ECB has none, such as RSD); the original amounts and the rate are kept.
+
+## How the numbers are calculated
+
+| Metric | Formula |
+|---|---|
+| Net revenue | gross sales − discounts − refunds + shipping charged, all without tax. Refunds count on the day they are issued; cancelled and test orders are left out. |
+| Net profit | net revenue − COGS − shipping and fulfilment − payment fees − ad spend − fixed costs (monthly fixed costs spread evenly over the days) |
+| Contribution margin | net profit before fixed costs |
+| MER | net revenue ÷ total ad spend (also called blended ROAS) |
+| Break-even MER | net revenue ÷ (net revenue − COGS − shipping − payment fees) |
+| CAC | ad spend ÷ first-time customers |
+| New-customer ROAS | revenue from first orders, after their refunds ÷ ad spend |
+| AOV | (gross sales − discounts) ÷ orders, like Shopify |
+| Capped ROAS (per campaign) | platform ROAS × min(1, store net revenue ÷ purchase value claimed by all channels) |
+| Break-even ROAS (per product) | (net sales − refunds) ÷ (net sales − refunds − COGS − the product's share of shipping, fulfilment and payment fees, split by line revenue) |
+| Max CPA (per product) | (net sales − refunds − COGS − share of shipping and fees) ÷ orders containing the product |
+| COGS | units × the unit cost valid on the order day: COGS ledger entry, else the Shopify cost when the order was first synced, else the default COGS % ([details](docs/cogs-ledger.md)) |
+| 90-day LTV:CAC | 90-day revenue per customer × (1 − (COGS + shipping + fees) ÷ net revenue in the selected range) ÷ CAC of that cohort month |
+
+The formulas live in [`src/lib/metrics`](src/lib/metrics) and each one has unit tests. Worked examples: [Shopify true profit](https://insipid5.github.io/openmargin/shopify-true-profit-calculator/) and [blended ROAS vs MER](https://insipid5.github.io/openmargin/blended-roas-vs-mer/).
+
+## What does it cost to run?
+
+- **Software**: free, AGPL-3.0.
+- **Hosting**: one small Node process. Postgres is optional; the embedded database works for one store or a few.
+- **APIs**: the Shopify Admin API and the Meta Marketing API cost nothing for your own store and ad account. The digest uses your own SMTP server, a Resend or Brevo key (both have free tiers), or free webhooks. The optional summary model costs whatever your provider charges, or nothing with a local Ollama model.
+
+## FAQ
+
+**Is OpenMargin a Triple Whale alternative?**
+For profit tracking, yes: net profit per day, MER, CAC, profit by product and cohorts. Pixel attribution, several stores and team logins are built in; the pixel has not yet run on a live shop. [Full comparison](https://insipid5.github.io/openmargin/openmargin-vs-triple-whale/).
+
+**How do I calculate true profit for a Shopify store?**
+Net revenue minus product cost, shipping, payment fees, ad spend and fixed costs. [Formula and worked example](https://insipid5.github.io/openmargin/shopify-true-profit-calculator/).
+
+**Is blended ROAS the same as MER?**
+Yes. Both are total store revenue divided by total ad spend. [ROAS vs MER explained](https://insipid5.github.io/openmargin/blended-roas-vs-mer/).
+
+**Is it free?**
+Self-hosting is free under AGPL-3.0, with every feature. Hosted Cloud: coming soon. Self-host free today.
+
+**Which ad platforms does it support?**
+Meta is synced. Daily spend from Google, TikTok, Microsoft (Bing), Pinterest or any other channel is typed in or imported from CSV; there is no Google or TikTok connector yet.
+
+**Can I ask Claude or another assistant about my numbers?**
+Yes. Create a read-only token under **API & MCP** and connect the MCP server over HTTP or with `npx openmargin-mcp` from the repository. See [docs/api.md](docs/api.md).
+
+## Tech stack
+
+- [Next.js](https://nextjs.org) and [React](https://react.dev): app, server rendering and API routes
+- [Tailwind CSS](https://tailwindcss.com) and [Recharts](https://recharts.org): interface and charts
+- [Drizzle ORM](https://orm.drizzle.team) with [Postgres](https://www.postgresql.org), or the embedded [PGlite](https://pglite.dev) by default: no database to set up
+- [Zod](https://zod.dev): validation
+- [Nodemailer](https://nodemailer.com): the email digest
+- [Vitest](https://vitest.dev) and [Playwright](https://playwright.dev): unit and end-to-end tests
+
+## Project status
+
+OpenMargin is new (0.4.0). Know its limits before you rely on it:
+
+- **One currency per store.** Ad spend in other currencies is converted per day at ECB rates (the ECB's last 90 days; older days use the earliest known rate and are marked approximate). Orders are kept in Shopify's shop currency of their time: if the shop's currency was changed, older orders are not converted (Connections says so). The All stores view converts between stores with one rate per currency. Meta is the only synced ad platform; other channels are typed in or imported from CSV. No single sign-on.
+- **The Shopify sync has run against a live store; Meta spend has not.** On 3 Dec 2026 the Shopify sync was verified against a Shopify development store: 10 orders including a refund, shipping and a discount, net revenue matching Shopify to the cent, and Data health flagging the product without a cost. The Meta connection, token handling and EUR→RSD conversion were verified live too, but on an ad account with no recent spend, so Meta spend figures are still verified only with fixtures shaped like the documented responses (Meta Marketing API v25.0, Shopify Admin API 2026-10). Bigger stores and real ad spend may turn up problems; please open an issue if yours does.
+- **The Docker image runs on Railway** (the live demo is deployed from this repository's Dockerfile). Docker Compose was run once in review: the image built, the app and Postgres started, and sign-in and every setup page worked.
+- **The digest channels and summary models have not been tested with real accounts.** Slack, Discord, Telegram, SMTP, Resend, Brevo, Ollama and the OpenAI- and Anthropic-compatible endpoints are built from their documentation and tested against recorded responses; a smoke test reached the real Slack and Telegram APIs only with placeholder credentials.
+- **The pixel has not yet run on a live shop.** It is built from Shopify's Web Pixels documentation and tested in a simulated sandbox, with unit tests for every model and the ingest checks. Attribution only covers visitors who allow analytics and marketing cookies; the rest are shown as not matched. The Ads page's campaign profit is still a proportional estimate; Attribution gives the pixel's view.
+- Built with AI coding tools; every change is covered by the test suite (<!-- forge:test-counts:start -->327 unit and 263 end-to-end tests in the app, 53 in cloud control<!-- forge:test-counts:end -->, counted by `scripts/test-counts.mjs`).
+
+## Community
+
+- Bugs and ideas: [Issues](https://github.com/Insipid5/openmargin/issues)
+- Security problems: please report them privately, see [SECURITY.md](SECURITY.md)
+- Pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). For anything large, open an issue first.
+
+## License
+
+OpenMargin is open source under the [AGPL-3.0 licence](LICENSE), with every feature in the self-hosted app. Hosted Cloud: coming soon. Self-host free today.
+
+OpenMargin is not affiliated with, endorsed by or sponsored by Triple Whale Inc., Shopify Inc. or Meta Platforms, Inc. Triple Whale, Shopify and Meta are trademarks of their owners.

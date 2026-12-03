@@ -1,0 +1,200 @@
+/*
+ * Till's objects: thermal paper (receipts, slips), tickets (KPI stubs) and the
+ * rubber stamp. They read only theme tokens, so another theme that borrows a
+ * Till slot gets them in its own colours.
+ */
+
+/* ---- paper ------------------------------------------------------------ */
+.paper {
+  --tooth: 7px;
+  position: relative;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-family: var(--font-num);
+  font-size: 12.5px;
+  line-height: 1.7;
+  font-variant-numeric: tabular-nums;
+  filter: var(--paper-shadow);
+  margin-block: var(--tooth);
+}
+/* torn (zigzag) top and bottom edges */
+.paper::before,
+.paper::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--tooth);
+  background: var(--paper);
+  pointer-events: none;
+}
+.paper::before {
+  top: calc(var(--tooth) * -1 + 0.5px);
+  mask: conic-gradient(from -45deg at bottom, #000 90deg, #0000 0) 0 0 / 14px 100%;
+}
+.paper::after {
+  bottom: calc(var(--tooth) * -1 + 0.5px);
+  mask: conic-gradient(from 135deg at top, #000 90deg, #0000 0) 0 0 / 14px 100%;
+}
+.paper[data-edge="bottom"]::before {
+  display: none;
+}
+.paper[data-edge="bottom"] {
+  margin-top: 0;
+}
+/* faint thermal grain */
+.paper > .paper-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.55;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .12 0 0 0 0 .3 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.paper .rc-head {
+  text-align: center;
+  text-transform: uppercase;
+}
+.paper .rc-muted {
+  color: var(--paper-muted);
+}
+.paper .rc-rule {
+  border: 0;
+  border-top: 1.5px dashed var(--paper-rule);
+  margin: 10px 0;
+  opacity: 0.8;
+}
+.paper .rc-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.paper .rc-line > :first-child {
+  min-width: 0;
+}
+.paper .rc-line > :last-child {
+  flex-shrink: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.paper .rc-total {
+  font-weight: 700;
+}
+.paper .rc-loss {
+  color: var(--paper-loss);
+}
+.paper .rc-profit {
+  color: var(--paper-profit);
+}
+.paper .rc-big {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 75%;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.paper .rc-barcode {
+  display: flex;
+  justify-content: center;
+  height: 40px;
+  margin-top: 14px;
+}
+.paper .rc-barcode i {
+  display: block;
+  background: var(--paper-ink);
+}
+.paper a {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+}
+.paper a:hover {
+  color: var(--paper-profit);
+}
+
+/* ---- printing (Overview, first load of a session) ---------------------- */
+@keyframes till-print {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 -20px 0);
+  }
+}
+@keyframes till-feed {
+  from {
+    transform: translateY(-14px);
+  }
+  to {
+    transform: none;
+  }
+}
+html:not([data-printed]) .paper[data-print] {
+  animation:
+    till-print var(--dur-print) steps(26, end) both,
+    till-feed var(--dur-print) var(--ease-out) both;
+}
+
+/* ---- rubber stamp: losses only ----------------------------------------- */
+.stamp {
+  --rot: -7deg;
+  display: inline-block;
+  color: var(--stamp);
+  border: 3px solid currentColor;
+  border-radius: 8px;
+  padding: 3px 10px 1px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 75%;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(var(--rot));
+  opacity: 0.92;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.55' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 1.6'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: till-stamp 420ms var(--ease-out) both;
+  animation-delay: var(--stamp-delay, 0ms);
+  pointer-events: none;
+}
+.paper .stamp {
+  mix-blend-mode: multiply;
+}
+html:not([data-printed]) [data-print-scope] .stamp {
+  --stamp-delay: calc(var(--dur-print) * 0.9);
+}
+@keyframes till-stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--rot)) scale(1.9);
+  }
+  55% {
+    opacity: 0.95;
+    transform: rotate(var(--rot)) scale(0.94);
+  }
+  100% {
+    opacity: 0.92;
+    transform: rotate(var(--rot)) scale(1);
+  }
+}
+
+/* ---- ticket stubs (KPIs) ------------------------------------------------ */
+.ticket {
+  position: relative;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-radius: 6px;
+  mask:
+    radial-gradient(circle 7px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 7px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+  filter: drop-shadow(0 8px 10px light-dark(rgb(18 28 100 / 0.1), rgb(0 0 0 / 0)));
+}
+
+/* Till's paper stays white on the navy desk: everything printed on it resolves light tokens. */
+[data-theme="till"] .paper,
+[data-theme="till"] .ticket {
+  color-scheme: light;
+}

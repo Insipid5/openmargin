@@ -1,0 +1,16 @@
+node_modules
+.next
+data
+screenshots
+test-results
+playwright-report
+.git
+*.log
+.env
+.env.local
+docs
+site
+tests
+e2e
+scripts/*.py
+*.md

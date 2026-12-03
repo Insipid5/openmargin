@@ -1,0 +1,80 @@
+{
+  "data": {
+    "nodes": [
+      {
+        "id": "gid://shopify/Refund/8001",
+        "createdAt": "2026-11-10T09:00:00Z",
+        "order": {
+          "id": "gid://shopify/Order/5501"
+        },
+        "totalRefundedSet": {
+          "shopMoney": {
+            "amount": "38.0"
+          }
+        },
+        "refundLineItems": {
+          "pageInfo": {
+            "hasNextPage": false
+          },
+          "nodes": [
+            {
+              "quantity": 1,
+              "lineItem": {
+                "id": "gid://shopify/LineItem/9001"
+              },
+              "totalTaxSet": {
+                "shopMoney": {
+                  "amount": "2.86"
+                }
+              }
+            }
+          ]
+        },
+        "refundShippingLines": {
+          "nodes": []
+        }
+      },
+      {
+        "id": "gid://shopify/Refund/8002",
+        "createdAt": "2026-11-12T12:00:00Z",
+        "order": {
+          "id": "gid://shopify/Order/5501"
+        },
+        "totalRefundedSet": {
+          "shopMoney": {
+            "amount": "7.51"
+          }
+        },
+        "refundLineItems": {
+          "pageInfo": {
+            "hasNextPage": false
+          },
+          "nodes": []
+        },
+        "refundShippingLines": {
+          "nodes": [
+            {
+              "taxAmountSet": {
+                "shopMoney": {
+                  "amount": "0.56"
+                }
+              }
+            }
+          ]
+        }
+      },
+      null
+    ]
+  },
+  "extensions": {
+    "cost": {
+      "requestedQueryCost": 842,
+      "actualQueryCost": 14,
+      "throttleStatus": {
+        "maximumAvailable": 2000.0,
+        "currentlyAvailable": 1980,
+        "restoreRate": 100.0
+      }
+    }
+  }
+}

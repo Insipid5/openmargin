@@ -1,0 +1,27 @@
+{
+  "name": "openmargin-cloud-control",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turns a Polar subscription into a private OpenMargin Cloud instance on Railway, and deletes it after cancellation.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.json && node --test dist/test/webhook.test.js dist/test/lifecycle.test.js dist/test/platform.test.js dist/test/store.test.js dist/test/mail.test.js",
+    "start": "node dist/src/server.js",
+    "dry-run": "tsc -p tsconfig.json && DRY_RUN=true node dist/src/server.js"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.3",
+    "postgres": "^3.4.10"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/nodemailer": "^8.0.2",
+    "typescript": "^5.9.3"
+  }
+}

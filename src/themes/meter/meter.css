@@ -1,0 +1,355 @@
+/*
+ * Meter's frame and objects: the device stage, raised keys, the LED screen,
+ * dot-matrix digits, the needle dial, faders and level meters. Signal orange
+ * appears only for danger (loss days, losing campaigns, below break-even).
+ */
+
+/* ---- shell -------------------------------------------------------------- */
+[data-theme="meter"] [data-shell="stage"] {
+  border-radius: 26px;
+  padding: 22px 22px 26px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 2px, light-dark(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.014)) 2px 3px),
+    linear-gradient(180deg, var(--alu), var(--alu-2));
+  box-shadow:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.06)),
+    inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.03)),
+    0 30px 60px -30px light-dark(rgb(0 0 0 / 0.35), #000);
+}
+@media (max-width: 639px) {
+  [data-theme="meter"] [data-shell="stage"] {
+    border-radius: 20px;
+    padding: 16px 12px 20px;
+    margin-inline: -4px;
+  }
+}
+[data-theme="meter"] [data-shell="side"] {
+  border: 0;
+}
+[data-theme="meter"] [data-shell="topbar"] {
+  background: linear-gradient(180deg, var(--alu), var(--alu-2));
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+[data-theme="meter"] [data-shell="drawer"] {
+  background: linear-gradient(180deg, var(--alu), var(--alu-2));
+}
+[data-theme="meter"] [data-shell="stage"] h1 {
+  font-size: clamp(28px, 3.6vw, 34px);
+}
+
+/* nav: engraved labels with a square indicator; the active item is a raised key */
+[data-theme="meter"] nav[aria-label="Main"] a {
+  height: 34px;
+  gap: 11px;
+}
+[data-theme="meter"] nav[aria-label="Main"] a svg {
+  display: none;
+}
+[data-theme="meter"] nav[aria-label="Main"] a::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  flex: none;
+  background: var(--border-strong);
+}
+[data-theme="meter"] nav[aria-label="Main"] a[aria-current="page"] {
+  box-shadow: var(--rim);
+  font-weight: 560;
+}
+[data-theme="meter"] nav[aria-label="Main"] a[aria-current="page"]::before {
+  background: var(--fg);
+  box-shadow: 0 0 6px light-dark(transparent, rgb(243 242 234 / 0.6));
+}
+[data-theme="meter"] nav[aria-label="Main"] p {
+  font-family: var(--font-num);
+  font-size: 11.5px;
+  text-transform: lowercase;
+}
+
+/* keys: outline and primary buttons, the range selector */
+[data-theme="meter"] [data-variant="outline"] {
+  border: 0;
+  background: var(--key);
+  box-shadow: var(--rim);
+}
+[data-theme="meter"] [data-variant="outline"]:hover {
+  background: var(--key);
+  color: var(--fg);
+  filter: brightness(0.98);
+}
+[data-theme="meter"] [data-variant="outline"]:active,
+[data-theme="meter"] [data-variant="primary"]:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25);
+}
+[data-theme="meter"] [data-variant="primary"],
+[data-theme="meter"] [data-variant="accent"] {
+  box-shadow: var(--rim);
+}
+[data-theme="meter"] [role="group"][aria-label="Date range"] {
+  padding: 3px;
+  gap: 3px;
+  border-radius: 11px;
+  background: light-dark(rgb(26 27 25 / 0.07), rgb(0 0 0 / 0.35));
+  box-shadow: inset 0 1px 2px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.5));
+}
+[data-theme="meter"] [role="group"][aria-label="Date range"] button {
+  height: 30px;
+  border-radius: 8px;
+  font-family: var(--font-num);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+[data-theme="meter"] [role="group"][aria-label="Date range"] button[aria-pressed="true"] {
+  background: var(--key);
+  color: var(--fg);
+  box-shadow: var(--rim);
+}
+[data-theme="meter"] [role="group"][aria-label="Date range"] button[aria-pressed="true"]::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--fg);
+}
+[data-theme="meter"] [role="group"][aria-label="Date range"] button[aria-pressed="true"] svg {
+  display: none;
+}
+
+/* ---- the screen ----------------------------------------------------------- */
+.meter-screen {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--screen);
+  color: var(--led);
+  box-shadow:
+    inset 0 2px 8px rgb(0 0 0 / 0.8),
+    0 0 0 5px light-dark(rgb(0 0 0 / 0.4), #000),
+    0 0 0 6px light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.06));
+  margin: 6px;
+}
+.meter-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.07), transparent 40%);
+}
+.meter-screen .meter-dim {
+  color: var(--led-dim);
+}
+.meter-dot {
+  font-family: var(--font-dot);
+  font-weight: 900;
+  color: var(--led);
+  text-shadow: 0 0 12px rgb(255 250 230 / 0.35);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+}
+.meter-dot[data-loss] {
+  color: var(--signal);
+  text-shadow: 0 0 12px rgb(255 90 31 / 0.45);
+}
+.meter-readout {
+  font-family: var(--font-dot);
+  font-weight: 900;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+.meter-readout[data-loss] {
+  color: var(--loss);
+}
+.meter-mono {
+  font-family: var(--font-num);
+  font-size: 11.5px;
+  letter-spacing: 0.01em;
+  text-transform: lowercase;
+}
+
+/* modules recessed into the device */
+.meter-module {
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+/* ---- power-on (first Overview load of a session) ------------------------- */
+@keyframes meter-led {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes meter-needle {
+  from {
+    transform: rotate(var(--from));
+  }
+}
+@keyframes meter-flicker {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.8;
+  }
+  55% {
+    opacity: 0.2;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+html:not([data-printed]) [data-boot] .meter-led-col {
+  animation: meter-led 160ms steps(3, end) both;
+  animation-delay: calc(120ms + var(--i) * var(--step));
+}
+html:not([data-printed]) [data-boot] .meter-needle {
+  animation: meter-needle 950ms cubic-bezier(0.3, 1.6, 0.5, 1) 200ms both;
+}
+html:not([data-printed]) [data-boot] .meter-screen-text {
+  animation: meter-flicker 360ms linear both;
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  html:not([data-printed]) .meter-count:not([data-run]) {
+    visibility: hidden;
+    animation: meter-reveal 0s 1.6s forwards;
+  }
+}
+@keyframes meter-reveal {
+  to {
+    visibility: visible;
+  }
+}
+
+/* ---- faders and level meters ---------------------------------------------- */
+.meter-slot {
+  position: relative;
+  width: 6px;
+  border-radius: 3px;
+  background: light-dark(rgb(0 0 0 / 0.28), #000);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.4);
+}
+.meter-slot::before {
+  content: "";
+  position: absolute;
+  inset: 0 -14px;
+  z-index: -1;
+  background: repeating-linear-gradient(180deg, var(--muted) 0 1px, transparent 1px 12px);
+  opacity: 0.45;
+  -webkit-mask: linear-gradient(90deg, #000 6px, transparent 6px calc(100% - 6px), #000 calc(100% - 6px));
+  mask: linear-gradient(90deg, #000 6px, transparent 6px calc(100% - 6px), #000 calc(100% - 6px));
+}
+.meter-cap {
+  position: absolute;
+  left: 50%;
+  width: 32px;
+  height: 18px;
+  margin: -9px 0 0 -16px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--key), var(--alu-2));
+  box-shadow: var(--rim);
+}
+.meter-cap::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 8px;
+  height: 2px;
+  background: var(--fg);
+}
+.meter-cap[data-loss]::after {
+  background: var(--signal);
+}
+.meter-segs {
+  position: relative;
+  display: flex;
+  gap: 2px;
+}
+.meter-segs > i {
+  flex: 1;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--chart-neutral);
+}
+.meter-segs > i[data-on] {
+  background: var(--fg);
+}
+.meter-segs[data-loss] > i[data-on] {
+  background: var(--signal);
+}
+.meter-segs > b {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--signal);
+}
+
+/* the loss LED */
+.meter-loss {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--loss);
+  font-family: var(--font-num);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.meter-loss::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 8px var(--signal);
+}
+
+/* the device illustration (welcome, login) */
+.meter-device {
+  border-radius: 34px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 2px, light-dark(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.012)) 2px 3px, light-dark(rgb(0 0 0 / 0.015), transparent) 3px 5px),
+    linear-gradient(180deg, var(--alu), var(--alu-2));
+  box-shadow:
+    inset 0 2px 0 light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.12)),
+    inset 0 -3px 0 light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.4)),
+    inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.03)),
+    0 2px 3px rgb(0 0 0 / 0.12),
+    0 40px 60px -24px light-dark(rgb(30 32 28 / 0.45), #000);
+}
+.meter-grille {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 8px 0;
+  justify-items: center;
+}
+.meter-grille > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: light-dark(rgb(0 0 0 / 0.55), #000);
+  box-shadow:
+    inset 0 1px 1px #000,
+    0 1px 0 light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.07));
+}
+
+[data-theme="meter"] [role="tooltip"] {
+  background: var(--key);
+}

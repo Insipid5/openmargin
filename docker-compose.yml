@@ -1,0 +1,45 @@
+# App + Postgres. Start with: docker compose up -d
+# First copy docs/environment.example to .env next to this file and set APP_SECRET and ADMIN_PASSWORD in it.
+# Every variable in .env reaches the app (env_file); only DATABASE_URL is fixed here.
+services:
+  app:
+    build:
+      context: .
+      args:
+        # Version-skew protection after an update (docs/environment.md). Optional.
+        NEXT_DEPLOYMENT_ID: ${NEXT_DEPLOYMENT_ID:-}
+    restart: unless-stopped
+    # Only this computer can open it (http://localhost:3000). To reach it from other machines, put
+    # HTTPS in front (Caddy, nginx, Traefik) on the same host, or change this line to "3000:3000".
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      DATABASE_URL: postgres://app:app@db:5432/app
+      # Checked here so a missing value stops `docker compose up` with a clear message.
+      APP_SECRET: ${APP_SECRET:?Set APP_SECRET in .env, e.g. openssl rand -base64 32}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    # The same major version CI tests against.
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cookie Notice · OpenMargin</title>
+<meta name="description" content="The cookies OpenMargin sets: one sign-in cookie and two display preferences. No tracking.">
+<link rel="canonical" href="https://insipid5.github.io/openmargin/legal/cookies/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: "Bricolage"; src: url("../../assets/fonts/BricolageGrotesque-var.woff2") format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; }
+:root { --bg:#E7EAF3; --surface:#F6F7FB; --ink:#161827; --text:#2A2D42; --muted:#5B5F78; --rule:#D3D7E5; --accent:#1D3CE6; --band:#1D3CE6; --mark:#FFF1B8; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg:#070B24; --surface:#0E1438; --ink:#EEF0FF; --text:#CDD2F3; --muted:#A3A9D6; --rule:#222B5E; --accent:#8C9EFF; --band:#0A1240; --mark:#4A3D00; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 17px/1.65 "Bricolage", ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+header.top { background: var(--band); }
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 24px; }
+header.top a { color: #fff; text-decoration: none; font-weight: 650; }
+header.top nav a { font-weight: 450; font-size: 15px; margin-left: 18px; opacity: .9; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+main { padding: 44px 0 72px; }
+h1 { font-size: clamp(32px, 5vw, 46px); line-height: 1.1; color: var(--ink); margin: 0 0 8px; font-weight: 700; letter-spacing: -.01em; }
+h2 { font-size: 24px; color: var(--ink); margin: 44px 0 10px; line-height: 1.25; }
+h3 { font-size: 19px; color: var(--ink); margin: 30px 0 8px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 6px; }
+code { font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 1px 5px; }
+.tablewrap { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.5; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
+tr:last-child > * { border-bottom: 0; }
+th { color: var(--ink); font-weight: 650; }
+mark.todo { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 3px; }
+.draft { background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 16px; font-size: 15px; margin: 18px 0 28px; }
+footer { border-top: 1px solid var(--rule); padding: 26px 0 48px; font-size: 14.5px; color: var(--muted); }
+footer a { margin-right: 16px; white-space: nowrap; }
+ul.cards { list-style: none; padding: 0; display: grid; gap: 12px; }
+ul.cards li { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 18px; margin: 0; }
+ul.cards a { font-weight: 650; font-size: 18px; }
+ul.cards p { margin: 4px 0 0; color: var(--muted); font-size: 15.5px; }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a href="../../">OpenMargin</a><nav aria-label="Site"><a href="../../legal/">Legal</a><a href="https://github.com/Insipid5/openmargin">Source code</a></nav></div></header>
+<main><div class="wrap">
+<h1>Cookie Notice</h1>
+<p class="draft"><strong>Draft.</strong> OpenMargin Cloud is not on sale yet. This text takes effect when it launches; the highlighted blanks will be filled in before then. The self-hosted software is covered by the AGPL-3.0 licence only.</p>
+<p>Last updated: 3 December 2026</p>
+<p>OpenMargin sets only cookies that are needed for something you asked for. There are no advertising, analytics or third-party cookies, in the app or on the website, so there is no cookie banner: consent is not required for cookies that are strictly necessary for a service you request (ePrivacy Directive 2002/58/EC, Art. 5(3); UK PECR reg. 6).</p>
+<h2 id="the-app-openmargin-cloud-the-public-demo-and-self-hosted-installs">The app (OpenMargin Cloud, the public demo, and self-hosted installs)</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Name</th><th scope="col">Purpose</th><th scope="col">Type</th><th scope="col">Lifetime</th></tr></thead><tbody><tr><td><code>openmargin_session</code></td><td>Keeps you signed in. Holds an expiry time and a signature, nothing else. <code>HttpOnly</code>, <code>SameSite=Lax</code>, <code>Secure</code> over HTTPS.</td><td>Essential</td><td>30 days, or until you sign out</td></tr><tr><td><code>openmargin-theme</code></td><td>Remembers the theme you picked in this browser.</td><td>Preference you set</td><td>1 year</td></tr><tr><td><code>openmargin-mode</code></td><td>Remembers light, dark or system mode.</td><td>Preference you set</td><td>1 year</td></tr></tbody></table></div>
+<p>The app also keeps one item in your browser's session storage (<code>openmargin-printed</code>) so that the receipt animation on the Overview page plays once per browser session. It never leaves your browser.</p>
+<p>The public demo sets no session cookie; it sets the two preference cookies only if you change the theme.</p>
+<h2 id="the-website">The website</h2>
+<p>The project website sets no cookies and loads no third-party scripts, fonts or trackers. It is hosted on GitHub Pages; GitHub, as the hosting provider, receives your IP address and browser details in its server logs when you load a page (see GitHub's privacy statement).</p>
+<h2 id="checkout">Checkout</h2>
+<p>Payments are handled by Polar (Polar Software, Inc.), the merchant of record. When you open a Polar checkout page you are on Polar's site and Polar's own cookie and privacy terms apply.</p>
+<h2 id="changing-your-mind">Changing your mind</h2>
+<p>You can delete these cookies in your browser at any time. Deleting the session cookie signs you out; deleting the preference cookies resets the theme.</p>
+<p>Questions: team.veyroapps@gmail.com.</p>
+</div></main>
+<footer><div class="wrap"><p><a href="../../legal/privacy/">Privacy Policy</a> <a href="../../legal/terms/">Terms of Service</a> <a href="../../legal/dpa/">Data Processing Agreement</a> <a href="../../legal/cookies/">Cookie Notice</a> <a href="../../legal/refunds/">Refund Policy</a> <a href="../../legal/acceptable-use/">Acceptable Use Policy</a></p><p>OpenMargin is an independent open-source project (AGPL-3.0). It is not affiliated with, endorsed by or sponsored by Shopify Inc., Meta Platforms, Inc. or Triple Whale Inc.; those names are trademarks of their owners.</p></div></footer>
+</body>
+</html>

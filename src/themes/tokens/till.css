@@ -1,0 +1,95 @@
+/*
+ * Till: thermal receipt paper on Klein blue. Light = cobalt sidebar on a cool
+ * grey-blue desk; dark = the same paper lying on a navy desk (paper stays light).
+ * Space Mono for receipt text and figures, condensed Bricolage Grotesque for
+ * totals and headings. Red is reserved for losses.
+ */
+[data-theme="till"] {
+  /* surfaces */
+  --bg: light-dark(#e7eaf3, #070b24);
+  --surface: light-dark(#f6f7fb, #0e1438);
+  --surface-2: light-dark(#eceef6, #151c4a);
+  --border: light-dark(#d9dce8, #222b5e);
+  --border-strong: light-dark(#bfc4d8, #33407e);
+
+  /* text */
+  --fg: light-dark(#161827, #eef0ff);
+  --fg-2: light-dark(#363a55, #c9cef0);
+  --muted: light-dark(#5b5f78, #a3a9d6);
+  --ink: light-dark(#161827, #eef0ff);
+
+  /* meaning */
+  --profit: light-dark(#1d3ce6, #8a9dff);
+  --profit-soft: light-dark(#dfe5ff, #1b2675);
+  --loss: light-dark(#d42c21, #ff6a5e);
+  --loss-soft: light-dark(#fde4e1, #3c1730);
+  --spend: light-dark(#5b5f78, #a3a9d6);
+  --warn: light-dark(#a35a00, #f2b45a);
+  --neutral-bar: light-dark(#c9cde0, #2c3672);
+  --grid: light-dark(#dfe2ee, #1b2354);
+  --ring: light-dark(#1d3ce6, #8a9dff);
+
+  /* actions */
+  --primary: light-dark(#1d3ce6, #3352ff);
+  --on-primary: #ffffff;
+
+  /* navigation: cobalt slab in light, navy desk in dark */
+  --nav-bg: light-dark(#1d3ce6, #0b1240);
+  --nav-fg: #ffffff;
+  --nav-muted: light-dark(rgb(255 255 255 / 0.72), rgb(214 220 255 / 0.66));
+  --nav-active-bg: light-dark(rgb(255 255 255 / 0.17), #3352ff);
+  --nav-active-fg: #ffffff;
+  --nav-hover: rgb(255 255 255 / 0.1);
+  --nav-border: light-dark(transparent, #1c2459);
+
+  /* paper: receipts, tickets, slips. Stays light in dark mode */
+  --paper: light-dark(#ffffff, #e9eaf0);
+  --paper-ink: #1e2140;
+  --paper-muted: #62668a;
+  --paper-rule: #8b8fae;
+  --paper-profit: #1d3ce6;
+  --paper-loss: #d42c21;
+  --stamp: light-dark(#e5352a, #ff4a3d);
+
+  /* charts */
+  --chart-profit: light-dark(#1d3ce6, #3d5bff);
+  --chart-loss: light-dark(#e5352a, #ff5a4e);
+  --chart-spend: light-dark(#5b5f78, #a3a9d6);
+  --chart-neutral: light-dark(#c3c8dc, #2f3a78);
+  --chart-ink: light-dark(#1e2140, #dfe3ff);
+  --chart-grid: light-dark(#d9dce8, #1e2758);
+  --chart-axis: light-dark(#7c809c, #7d85bd);
+  --chart-spend-dash: 1 4;
+  --chart-font: var(--font-space-mono), ui-monospace, monospace;
+
+  /* type */
+  --font-ui: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-num: var(--font-space-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --display-weight: 800;
+  --display-stretch: 75%;
+  --display-tracking: -0.01em;
+
+  /* labels and rules */
+  --label-font: var(--font-num);
+  --label-transform: uppercase;
+  --label-tracking: 0.04em;
+  --label-size: 10.5px;
+  --rule-style: dashed;
+
+  /* shape */
+  --radius-panel: 14px;
+  --radius-control: 8px;
+  --panel-edge: transparent;
+  --shadow: none;
+  --shadow-pop: 0 18px 40px -16px light-dark(rgb(20 30 110 / 0.35), rgb(0 0 0 / 0.7)), 0 0 0 1px var(--border);
+  --paper-shadow: drop-shadow(0 18px 18px light-dark(rgb(18 28 100 / 0.2), rgb(0 0 0 / 0.55))) drop-shadow(0 2px 2px light-dark(rgb(18 28 100 / 0.1), rgb(0 0 0 / 0.3)));
+
+  /* material: flat paper on a flat desk */
+  --backdrop: none;
+  --bloom: none;
+  --rim: none;
+
+  --mark-bg: var(--nav-bg);
+  --mark-fg: #ffffff;
+}

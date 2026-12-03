@@ -1,0 +1,48 @@
+{
+  "data": {
+    "order": {
+      "lineItems": {
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "bGluZXM6Mw=="
+        },
+        "nodes": [
+          {
+            "id": "gid://shopify/LineItem/9010",
+            "title": "Tumbler",
+            "variantTitle": "Sage",
+            "sku": "TMB-SGE",
+            "quantity": 1,
+            "product": {
+              "id": "gid://shopify/Product/305"
+            },
+            "variant": {
+              "id": "gid://shopify/ProductVariant/410"
+            },
+            "originalUnitPriceSet": {
+              "shopMoney": {
+                "amount": "32.0"
+              }
+            },
+            "totalDiscountSet": {
+              "shopMoney": {
+                "amount": "0.0"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "extensions": {
+    "cost": {
+      "requestedQueryCost": 703,
+      "actualQueryCost": 9,
+      "throttleStatus": {
+        "maximumAvailable": 2000.0,
+        "currentlyAvailable": 1990,
+        "restoreRate": 100.0
+      }
+    }
+  }
+}

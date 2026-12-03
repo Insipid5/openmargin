@@ -1,0 +1,200 @@
+/*
+ * Halo's frame and objects: the floating glass sidebar, glass controls, the
+ * profit ring, hairline KPI grid and the loss pill. Scoped to [data-theme="halo"]
+ * except for the classes only Halo components use.
+ */
+
+/* ---- shell -------------------------------------------------------------- */
+[data-theme="halo"] [data-shell="side"] {
+  padding: 12px 0 12px 12px;
+  border: 0;
+}
+[data-theme="halo"] [data-shell="side"] > div {
+  top: 12px;
+  height: calc(100dvh - 24px);
+}
+[data-theme="halo"] [data-shell="side"] aside,
+[data-theme="halo"] [data-shell="drawer"] aside {
+  border-radius: 22px;
+  background: var(--surface);
+  -webkit-backdrop-filter: var(--backdrop);
+  backdrop-filter: var(--backdrop);
+  box-shadow: var(--shadow);
+}
+[data-theme="halo"] [data-shell="drawer"] {
+  background: transparent;
+  padding: 10px;
+  box-shadow: none;
+}
+[data-theme="halo"] [data-shell="topbar"] {
+  background: light-dark(rgb(233 237 234 / 0.72), rgb(4 11 8 / 0.72));
+  -webkit-backdrop-filter: var(--backdrop);
+  backdrop-filter: var(--backdrop);
+  box-shadow: inset 0 -0.5px 0 var(--border);
+}
+/* the active nav item is a raised glass chip */
+[data-theme="halo"] nav[aria-label="Main"] a[aria-current="page"] {
+  box-shadow:
+    inset 0 0 0 0.5px var(--border),
+    0 1px 3px light-dark(rgb(16 48 36 / 0.08), rgb(0 0 0 / 0.3));
+  font-weight: 560;
+}
+[data-theme="halo"] nav[aria-label="Main"] a {
+  height: 34px;
+  border-radius: 11px;
+}
+[data-theme="halo"] [data-shell="stage"] h1 {
+  font-size: clamp(30px, 4vw, 36px);
+}
+
+/* glass controls: outline buttons and the range segment become frosted chips */
+[data-theme="halo"] [role="group"][aria-label="Date range"] {
+  padding: 3px;
+  border-radius: 13px;
+  background: var(--surface);
+  -webkit-backdrop-filter: var(--backdrop);
+  backdrop-filter: var(--backdrop);
+  box-shadow: var(--rim);
+}
+[data-theme="halo"] [role="group"][aria-label="Date range"] button {
+  height: 30px;
+  border-radius: 10px;
+}
+[data-theme="halo"] [role="group"][aria-label="Date range"] button[aria-pressed="true"] {
+  background: light-dark(#ffffff, rgb(255 255 255 / 0.16));
+  color: var(--fg);
+  box-shadow:
+    0 1px 4px light-dark(rgb(16 48 36 / 0.12), rgb(0 0 0 / 0.4)),
+    inset 0 0 0 0.5px var(--border);
+}
+
+/* ---- objects ------------------------------------------------------------ */
+.halo-figure {
+  font-family: var(--font-display);
+  font-weight: 660;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.halo-ring .halo-dish {
+  filter: drop-shadow(0 18px 24px light-dark(rgb(16 48 36 / 0.16), rgb(0 0 0 / 0.6)));
+}
+.halo-ring .halo-glow {
+  opacity: 0.6;
+}
+.halo-ring .halo-cap {
+  opacity: 0.85;
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  /* Until the intro starts, hide the ring rather than flash the final state. Safety: shown after 1.6 s regardless. */
+  html:not([data-printed]) [data-halo-intro]:not([data-run]) svg,
+  html:not([data-printed]) [data-halo-intro]:not([data-run]) .halo-figure {
+    opacity: 0;
+    animation: halo-reveal 0s 1.6s forwards;
+  }
+}
+@keyframes halo-reveal {
+  to {
+    opacity: 1;
+  }
+}
+[data-halo-intro][data-run="1"] svg {
+  animation: halo-fade 160ms ease-out both;
+}
+@keyframes halo-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* KPI grid: one glass sheet, cells divided by hairlines */
+.halo-kpis > :nth-child(2n) {
+  box-shadow: inset 1px 0 0 var(--border);
+}
+.halo-kpis > :nth-child(n + 3) {
+  border-top: 1px solid var(--border);
+}
+@media (min-width: 768px) {
+  .halo-kpis > :nth-child(n) {
+    box-shadow: inset 1px 0 0 var(--border);
+    border-top: 0;
+  }
+  .halo-kpis > :nth-child(4n + 1) {
+    box-shadow: none;
+  }
+  .halo-kpis > :nth-child(n + 5) {
+    border-top: 1px solid var(--border);
+  }
+}
+[data-theme="halo"] [role="tooltip"] {
+  background: light-dark(rgb(255 255 255 / 0.94), rgb(16 26 22 / 0.94));
+  -webkit-backdrop-filter: var(--backdrop);
+  backdrop-filter: var(--backdrop);
+}
+
+/* margin and ROAS bars */
+.halo-bar {
+  position: relative;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--chart-neutral);
+}
+.halo-bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--chart-profit), var(--chart-profit-hi));
+}
+.halo-bar > i[data-loss] {
+  background: var(--chart-loss);
+}
+.halo-bar > b {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 1.5px;
+  border-radius: 1px;
+  background: var(--chart-ink);
+}
+
+/* the loss pill: coral tint with a lit dot */
+.halo-loss {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 11px 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--loss) 13%, transparent);
+  color: var(--loss);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--loss) 30%, transparent);
+}
+.halo-loss::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--chart-loss);
+  box-shadow: 0 0 8px var(--chart-loss);
+}
+
+/* the digest as a notification on the lock screen */
+.halo-note {
+  border-radius: 22px;
+  background: var(--paper);
+  -webkit-backdrop-filter: var(--backdrop);
+  backdrop-filter: var(--backdrop);
+  box-shadow: var(--shadow);
+}
+
+/* fields sit in the glass with an edge light, not a drop shadow */
+[data-theme="halo"] input:not([type="checkbox"]):not([type="radio"]),
+[data-theme="halo"] select,
+[data-theme="halo"] textarea {
+  box-shadow: var(--rim);
+  border-radius: 11px;
+}

@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "result": {
+    "message_id": 412,
+    "from": {
+      "id": 7000000000,
+      "is_bot": true,
+      "first_name": "Profit bot",
+      "username": "profit_bot"
+    },
+    "chat": {
+      "id": -1001234567890,
+      "title": "Store numbers",
+      "type": "supergroup"
+    },
+    "date": 1796275200,
+    "text": "OpenMargin daily receipt"
+  }
+}

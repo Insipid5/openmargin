@@ -1,0 +1,47 @@
+{
+  "data": [
+    {
+      "campaign_id": "120210000000001",
+      "campaign_name": "Prospecting | Broad | ASC",
+      "adset_id": "120210000000101",
+      "adset_name": "Advantage+ audience",
+      "ad_id": "120210000001001",
+      "ad_name": "UGC - morning routine",
+      "spend": "182.44",
+      "impressions": "14210",
+      "clicks": "231",
+      "actions": [
+        { "action_type": "link_click", "value": "231" },
+        { "action_type": "purchase", "value": "6" },
+        { "action_type": "offsite_conversion.fb_pixel_purchase", "value": "6" },
+        { "action_type": "omni_purchase", "value": "7" }
+      ],
+      "action_values": [
+        { "action_type": "purchase", "value": "402.5" },
+        { "action_type": "offsite_conversion.fb_pixel_purchase", "value": "402.5" },
+        { "action_type": "omni_purchase", "value": "461.2" }
+      ],
+      "date_start": "2026-11-03",
+      "date_stop": "2026-11-03"
+    },
+    {
+      "campaign_id": "120210000000002",
+      "campaign_name": "Retargeting | 30d",
+      "adset_id": "120210000000201",
+      "adset_name": "Viewed product 30d",
+      "ad_id": "120210000002001",
+      "ad_name": "Carousel - bestsellers",
+      "spend": "41.10",
+      "impressions": "3302",
+      "clicks": "88",
+      "actions": [{ "action_type": "offsite_conversion.fb_pixel_purchase", "value": "3" }],
+      "action_values": [{ "action_type": "offsite_conversion.fb_pixel_purchase", "value": "151.8" }],
+      "date_start": "2026-11-03",
+      "date_stop": "2026-11-03"
+    }
+  ],
+  "paging": {
+    "cursors": { "before": "MAZDZD", "after": "MQZDZD" },
+    "next": "https://graph.facebook.com/v24.0/act_1234567890/insights?level=ad&time_increment=1&limit=500&after=MQZDZD"
+  }
+}

@@ -1,0 +1,115 @@
+/*
+ * Halo: frosted glass on porcelain (light) and on a deep green-black (dark).
+ * Onest throughout, set light and tight for figures. Glass is for the frame
+ * (nav, panels, controls); content stays on solid-enough fills to read. One
+ * luminous colour, jade, means profit; coral means loss; costs are greys.
+ */
+[data-theme="halo"] {
+  /* surfaces: glass panels over a soft bloom */
+  --bg: light-dark(#e9edea, #040b08);
+  --surface: light-dark(rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.055));
+  --surface-2: light-dark(rgb(13 26 20 / 0.045), rgb(255 255 255 / 0.065));
+  --border: light-dark(rgb(13 26 20 / 0.085), rgb(255 255 255 / 0.08));
+  --border-strong: light-dark(rgb(13 26 20 / 0.17), rgb(255 255 255 / 0.17));
+
+  /* text: vibrant levels, not greys */
+  --fg: light-dark(#0d1a14, #eef6f2);
+  --fg-2: light-dark(#2a3832, #cddad4);
+  --muted: light-dark(#53625b, #93a69d);
+  --ink: light-dark(#0d1a14, #eef6f2);
+
+  /* meaning */
+  --profit: light-dark(#04774f, #4be3a8);
+  --profit-soft: light-dark(#d3f1e4, #0c3123);
+  --loss: light-dark(#cf3a2a, #ff7a6c);
+  --loss-soft: light-dark(#fde2dd, #3a1512);
+  --spend: light-dark(#53625b, #93a69d);
+  --warn: light-dark(#946000, #f2b45a);
+  --neutral-bar: light-dark(#b8c2bc, rgb(255 255 255 / 0.22));
+  --grid: light-dark(rgb(13 26 20 / 0.07), rgb(255 255 255 / 0.06));
+  --ring: light-dark(#0aae78, #19c98d);
+
+  /* actions: ink pill, like the board's "Run the demo" */
+  --primary: light-dark(#0d1a14, #eef6f2);
+  --on-primary: light-dark(#ffffff, #04100b);
+
+  /* navigation: a floating glass sidebar */
+  --nav-bg: transparent;
+  --nav-fg: var(--fg);
+  --nav-muted: light-dark(#4b5953, #9fb1a8);
+  --nav-active-bg: light-dark(rgb(255 255 255 / 0.86), rgb(255 255 255 / 0.1));
+  --nav-active-fg: var(--fg);
+  --nav-hover: light-dark(rgb(13 26 20 / 0.05), rgb(255 255 255 / 0.06));
+  --nav-border: transparent;
+
+  /* "paper" = the frosted object surface (slips, the order card) */
+  --paper: light-dark(rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.08));
+  --paper-ink: var(--fg);
+  --paper-muted: var(--muted);
+  --paper-rule: var(--border-strong);
+  --paper-profit: var(--profit);
+  --paper-loss: var(--loss);
+  --stamp: var(--loss);
+
+  /* charts */
+  --chart-profit: light-dark(#0aae78, #19c98d);
+  --chart-profit-hi: light-dark(#5fe8b4, #8cffd3);
+  --chart-loss: light-dark(#f0503f, #ff6b5c);
+  --chart-spend: light-dark(rgb(13 26 20 / 0.62), rgb(238 246 242 / 0.62));
+  --chart-neutral: light-dark(rgb(13 26 20 / 0.07), rgb(255 255 255 / 0.07));
+  --chart-ink: light-dark(rgb(13 26 20 / 0.45), rgb(238 246 242 / 0.5));
+  --chart-grid: var(--grid);
+  --chart-axis: light-dark(#6b7973, #7f9189);
+  --chart-spend-dash: none;
+  --chart-font: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+
+  /* the ring's cost slices, lightest last */
+  --halo-c1: light-dark(#a9b4ae, rgb(255 255 255 / 0.32));
+  --halo-c2: light-dark(#bcc5c0, rgb(255 255 255 / 0.24));
+  --halo-c3: light-dark(#ced5d1, rgb(255 255 255 / 0.17));
+  --halo-c4: light-dark(#97a39d, rgb(255 255 255 / 0.4));
+  --halo-c5: light-dark(#b3bdb7, rgb(255 255 255 / 0.28));
+  --halo-face: light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.025));
+  --halo-face-hi: light-dark(rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.075));
+  --halo-track: light-dark(rgb(13 26 20 / 0.05), rgb(255 255 255 / 0.04));
+
+  /* type */
+  --font-ui: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+  --font-num: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+  --display-weight: 640;
+  --display-stretch: 100%;
+  --display-tracking: -0.035em;
+
+  /* labels and rules */
+  --label-font: var(--font-ui);
+  --label-transform: none;
+  --label-tracking: 0;
+  --label-size: 12.5px;
+  --rule-style: solid;
+
+  /* shape */
+  --radius-panel: 24px;
+  --radius-control: 12px;
+  --panel-edge: transparent;
+  --rim:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.13)),
+    inset 0 0 0 0.5px light-dark(rgb(14 40 30 / 0.09), rgb(255 255 255 / 0.08));
+  --shadow:
+    var(--rim),
+    0 30px 60px -30px light-dark(rgb(16 48 36 / 0.28), rgb(0 0 0 / 0.75)),
+    0 2px 6px -2px light-dark(rgb(16 48 36 / 0.07), rgb(0 0 0 / 0.4));
+  --shadow-pop:
+    var(--rim),
+    0 30px 60px -20px light-dark(rgb(16 48 36 / 0.35), rgb(0 0 0 / 0.85));
+  --paper-shadow: none;
+
+  /* material */
+  --backdrop: blur(40px) saturate(170%);
+  --bloom:
+    radial-gradient(58% 52% at 16% 8%, light-dark(rgb(18 190 132 / 0.2), rgb(10 190 130 / 0.15)), transparent 70%),
+    radial-gradient(48% 58% at 90% 94%, light-dark(rgb(120 170 255 / 0.15), rgb(80 120 255 / 0.08)), transparent 70%);
+
+  --mark-bg: var(--fg);
+  --mark-fg: var(--bg);
+}

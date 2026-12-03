@@ -1,0 +1,32 @@
+{
+  "data": {
+    "productVariants": {
+      "pageInfo": { "hasNextPage": false, "endCursor": "eyJsYXN0X2lkIjo0MDN9" },
+      "nodes": [
+        {
+          "id": "gid://shopify/ProductVariant/401",
+          "title": "Matte Black",
+          "sku": "CBK-BLK",
+          "price": "42.00",
+          "product": { "id": "gid://shopify/Product/301", "title": "Cold Brew Kit" },
+          "inventoryItem": { "unitCost": { "amount": "13.5", "currencyCode": "USD" } }
+        },
+        {
+          "id": "gid://shopify/ProductVariant/402",
+          "title": "Default Title",
+          "sku": "FLT-100",
+          "price": "12.00",
+          "product": { "id": "gid://shopify/Product/302", "title": "Paper Filters (100)" },
+          "inventoryItem": { "unitCost": null }
+        }
+      ]
+    }
+  },
+  "extensions": {
+    "cost": {
+      "requestedQueryCost": 30,
+      "actualQueryCost": 6,
+      "throttleStatus": { "maximumAvailable": 2000.0, "currentlyAvailable": 1994, "restoreRate": 100.0 }
+    }
+  }
+}

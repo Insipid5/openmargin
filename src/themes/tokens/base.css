@@ -1,0 +1,47 @@
+/*
+ * Theme contract. Every theme file (tokens/<id>.css) sets ALL of these on
+ * [data-theme="<id>"]. Colours use light-dark(), which follows color-scheme, so
+ * one block covers light, dark and system. [data-mode] sets the color-scheme.
+ * Both attributes sit on <html> (server-rendered from cookies, so no flash) and
+ * on any element that previews another theme (the picker thumbnails).
+ *
+ * Surfaces     --bg --surface --surface-2 --border --border-strong
+ * Text         --fg --fg-2 --muted --ink
+ * Meaning      --profit --profit-soft --loss --loss-soft --spend --warn --neutral-bar --grid --ring
+ * Actions      --primary --on-primary
+ * Navigation   --nav-bg --nav-fg --nav-muted --nav-active-bg --nav-active-fg --nav-hover --nav-border
+ * Paper        --paper --paper-ink --paper-muted --paper-rule --paper-profit --paper-loss --stamp
+ *              (Till prints on it; other themes map it to their "object" surface)
+ * Charts       --chart-profit --chart-loss --chart-spend --chart-neutral --chart-ink --chart-grid
+ *              --chart-axis --chart-spend-dash --chart-font  (+ CHART_STYLE in registry.ts)
+ * Type         --font-ui --font-num --font-display --display-weight --display-stretch --display-tracking
+ * Labels       --label-font --label-transform --label-tracking --label-size --rule-style
+ * Shape        --panel-edge --radius-panel --radius-control --shadow --shadow-pop --paper-shadow
+ * Material     --backdrop --bloom --rim  (glass blur on panels and nav, page backdrop image, edge light)
+ * Motion       --ease-out --dur-fast --dur-med --dur-print
+ */
+
+[data-mode="light"] {
+  color-scheme: light;
+}
+[data-mode="dark"] {
+  color-scheme: dark;
+}
+[data-mode="system"] {
+  color-scheme: light dark;
+}
+
+[data-theme] {
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-med: 220ms;
+  --dur-print: 1100ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme] {
+    --dur-fast: 0ms;
+    --dur-med: 0ms;
+    --dur-print: 0ms;
+  }
+}

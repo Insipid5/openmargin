@@ -1,0 +1,60 @@
+# OpenMargin environment template.
+# Copy it once to .env in the project folder:  cp docs/environment.example .env
+# Docker Compose passes every line to the app; `npm start` reads .env too (Next.js loads it at start).
+# Every line is documented in docs/environment.md.
+
+# Required in production. Generate it ONCE and keep it: if it changes, everyone is signed out and the
+# saved Shopify and Meta credentials can no longer be read. Generate with: openssl rand -base64 32
+APP_SECRET=
+# First sign-in with any email and this password creates the owner account; afterwards it is only the owner's recovery path. At least 12 characters.
+ADMIN_PASSWORD=
+
+# Optional. Bearer token for POST /api/cron/sync; leave empty to keep the endpoint off.
+CRON_SECRET=
+
+# Optional. Email digest: SMTP server as a URL, and the sender address.
+#   SMTP_URL=smtps://user:password@smtp.example.com:465
+#   SMTP_FROM=OpenMargin <profit@example.com>
+SMTP_URL=
+SMTP_FROM=
+# Or, where SMTP ports are blocked (Railway Hobby), an HTTPS email API (needs SMTP_FROM):
+RESEND_API_KEY=
+BREVO_API_KEY=
+
+# Optional. Postgres connection string; without it the embedded database (PGlite) lives in DATA_DIR.
+# docker-compose.yml sets it for you. For `npm start` with your own Postgres, remove the #:
+# DATABASE_URL=postgres://user:password@localhost:5432/openmargin
+# Optional. Where the embedded database lives (default ./data, /data in the Docker image).
+# Commented out so it never overrides the image's /data:
+# DATA_DIR=./data
+
+# Optional. Leave empty: the login cookie is marked Secure only when the request came over
+# HTTPS (directly or with X-Forwarded-Proto: https from a proxy). true or false forces it.
+COOKIE_SECURE=
+# Theme for browsers that have not picked one: till, halo or meter. Settings > Appearance can override it.
+DEFAULT_THEME=
+# Optional. Number of reverse proxies in front of the app: 0 (default) when browsers connect
+# to it directly, 1 behind Caddy, nginx, Traefik or Railway, 2 behind Cloudflare plus a proxy.
+TRUST_PROXY=
+
+# Optional. A build id for version-skew protection in Docker builds outside Railway, e.g. the git commit.
+NEXT_DEPLOYMENT_ID=
+
+# Optional. Earlier APP_SECRET values (comma-separated), accepted for decrypting while you rotate APP_SECRET.
+APP_SECRET_PREVIOUS=
+
+# Optional. true when you host OpenMargin for other people: private-network model endpoints are refused.
+HOSTED=
+
+# Optional. Delete orders and ad rows older than this many days after each scheduled sync. Empty keeps everything.
+DATA_RETENTION_DAYS=
+
+# Optional. Requests per minute one address may make to /api/v1 and /api/mcp (default 300).
+API_RATE_LIMIT=
+# Pixel events per minute per address, per store and per visitor (defaults 240, 1200 and 60),
+# events stored per store per day (200000) and days pixel events are kept (400).
+PIXEL_RATE_LIMIT=
+PIXEL_STORE_RATE_LIMIT=
+PIXEL_VISITOR_RATE_LIMIT=
+PIXEL_DAILY_CAP=
+PIXEL_RETENTION_DAYS=

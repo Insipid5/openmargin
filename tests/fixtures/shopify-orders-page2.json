@@ -1,0 +1,201 @@
+{
+  "data": {
+    "orders": {
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": "eyJsYXN0X2lkIjo1NTAzfQ=="
+      },
+      "nodes": [
+        {
+          "id": "gid://shopify/Order/5503",
+          "name": "#1003",
+          "createdAt": "2026-11-05T21:15:00Z",
+          "updatedAt": "2026-11-05T21:15:00Z",
+          "cancelledAt": null,
+          "test": false,
+          "currencyCode": "USD",
+          "displayFinancialStatus": "PAID",
+          "paymentGatewayNames": [
+            "manual"
+          ],
+          "subtotalPriceSet": {
+            "shopMoney": {
+              "amount": "12.0",
+              "currencyCode": "USD"
+            }
+          },
+          "totalDiscountsSet": null,
+          "totalShippingPriceSet": {
+            "shopMoney": {
+              "amount": "4.95",
+              "currencyCode": "USD"
+            }
+          },
+          "totalTaxSet": null,
+          "totalPriceSet": {
+            "shopMoney": {
+              "amount": "16.95",
+              "currencyCode": "USD"
+            }
+          },
+          "customer": null,
+          "shippingLines": {
+            "nodes": [
+              {
+                "title": "Economy"
+              }
+            ]
+          },
+          "transactions": [
+            {
+              "kind": "SALE",
+              "status": "SUCCESS",
+              "gateway": "manual"
+            }
+          ],
+          "lineItems": {
+            "nodes": [
+              {
+                "id": "gid://shopify/LineItem/9004",
+                "title": "Paper Filters (100)",
+                "variantTitle": null,
+                "sku": "FLT-100",
+                "quantity": 1,
+                "product": {
+                  "id": "gid://shopify/Product/302"
+                },
+                "variant": {
+                  "id": "gid://shopify/ProductVariant/402"
+                },
+                "originalUnitPriceSet": {
+                  "shopMoney": {
+                    "amount": "12.0",
+                    "currencyCode": "USD"
+                  }
+                },
+                "totalDiscountSet": {
+                  "shopMoney": {
+                    "amount": "0.0",
+                    "currencyCode": "USD"
+                  }
+                }
+              }
+            ],
+            "pageInfo": {
+              "hasNextPage": false,
+              "endCursor": null
+            }
+          },
+          "refunds": [],
+          "taxesIncluded": false
+        },
+        {
+          "id": "gid://shopify/Order/5504",
+          "name": "#1004",
+          "createdAt": "2026-11-06T10:00:00Z",
+          "updatedAt": "2026-11-06T10:00:00Z",
+          "cancelledAt": null,
+          "test": false,
+          "currencyCode": "EUR",
+          "taxesIncluded": true,
+          "displayFinancialStatus": "PAID",
+          "paymentGatewayNames": [
+            "shopify_payments"
+          ],
+          "subtotalPriceSet": {
+            "shopMoney": {
+              "amount": "119.0"
+            }
+          },
+          "totalDiscountsSet": {
+            "shopMoney": {
+              "amount": "0.0"
+            }
+          },
+          "totalShippingPriceSet": {
+            "shopMoney": {
+              "amount": "5.95"
+            }
+          },
+          "totalTaxSet": {
+            "shopMoney": {
+              "amount": "19.95"
+            }
+          },
+          "totalPriceSet": {
+            "shopMoney": {
+              "amount": "124.95"
+            }
+          },
+          "customer": {
+            "id": "gid://shopify/Customer/7003",
+            "orders": {
+              "nodes": [
+                {
+                  "createdAt": "2026-11-06T10:00:00Z"
+                }
+              ]
+            }
+          },
+          "shippingLines": {
+            "nodes": [
+              {
+                "title": "DHL"
+              }
+            ]
+          },
+          "transactions": [
+            {
+              "kind": "SALE",
+              "status": "SUCCESS",
+              "gateway": "shopify_payments"
+            }
+          ],
+          "lineItems": {
+            "pageInfo": {
+              "hasNextPage": false,
+              "endCursor": null
+            },
+            "nodes": [
+              {
+                "id": "gid://shopify/LineItem/9005",
+                "title": "Hand Grinder",
+                "variantTitle": "Steel",
+                "sku": "GRD-STL",
+                "quantity": 1,
+                "product": {
+                  "id": "gid://shopify/Product/303"
+                },
+                "variant": {
+                  "id": "gid://shopify/ProductVariant/404"
+                },
+                "originalUnitPriceSet": {
+                  "shopMoney": {
+                    "amount": "119.0"
+                  }
+                },
+                "totalDiscountSet": {
+                  "shopMoney": {
+                    "amount": "0.0"
+                  }
+                }
+              }
+            ]
+          },
+          "refunds": []
+        }
+      ]
+    }
+  },
+  "extensions": {
+    "cost": {
+      "requestedQueryCost": 874,
+      "actualQueryCost": 18,
+      "throttleStatus": {
+        "maximumAvailable": 2000.0,
+        "currentlyAvailable": 1990,
+        "restoreRate": 100.0
+      }
+    }
+  }
+}

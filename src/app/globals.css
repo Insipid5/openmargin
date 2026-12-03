@@ -1,0 +1,200 @@
+@import "tailwindcss";
+@import "../themes/tokens/base.css";
+@import "../themes/tokens/till.css";
+@import "../themes/tokens/halo.css";
+@import "../themes/tokens/meter.css";
+@import "../themes/till/till.css";
+@import "../themes/halo/halo.css";
+@import "../themes/meter/meter.css";
+
+/*
+ * `dark:` follows the theme mode: [data-mode="dark"], or [data-mode="system"]
+ * when the operating system is dark. Prefer tokens over `dark:` in components.
+ */
+@custom-variant dark {
+  &:where([data-mode="dark"], [data-mode="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-mode="system"], [data-mode="system"] *) {
+      @slot;
+    }
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-num);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-muted: var(--muted);
+  --color-ink: var(--ink);
+  --color-profit: var(--profit);
+  --color-profit-soft: var(--profit-soft);
+  --color-loss: var(--loss);
+  --color-loss-soft: var(--loss-soft);
+  --color-spend: var(--spend);
+  --color-warn: var(--warn);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-paper: var(--paper);
+  --color-paper-ink: var(--paper-ink);
+  --color-paper-muted: var(--paper-muted);
+  --color-stamp: var(--stamp);
+  --color-nav: var(--nav-bg);
+  --color-nav-fg: var(--nav-fg);
+  --color-nav-muted: var(--nav-muted);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    background-color: var(--bg);
+    background-image: var(--bloom);
+    color: var(--fg);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: var(--profit-soft);
+  }
+}
+
+/* Figures: the theme's number face, always tabular. */
+@utility num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* Headline type and totals: the theme's display face. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+@utility display-num {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-stretch);
+  letter-spacing: var(--display-tracking);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Small column and figure labels (Till: receipt mono caps). */
+@utility label {
+  font-family: var(--label-font);
+  text-transform: var(--label-transform);
+  letter-spacing: var(--label-tracking);
+  font-size: var(--label-size);
+  font-weight: 400;
+}
+
+/* Row separators (Till: dashed like a receipt). */
+@utility rule-t {
+  border-top: 1px var(--rule-style) var(--border);
+}
+
+@utility panel {
+  background: var(--surface);
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: var(--backdrop);
+  backdrop-filter: var(--backdrop);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Recharts: tokens for type and the spend line, focus on the wrapper only. */
+.recharts-surface:focus,
+.recharts-wrapper:focus {
+  outline: none;
+}
+.recharts-cartesian-axis-tick text,
+.recharts-label-list text {
+  font-family: var(--chart-font);
+}
+.chart-spend .recharts-line-curve {
+  stroke-dasharray: var(--chart-spend-dash);
+  stroke-linecap: round;
+}
+
+/* Numbered steps (src/components/ui/steps.tsx): one number per step, drawn here, never in the text. */
+@layer components {
+  ol.steps {
+    list-style: none;
+    counter-reset: step;
+    padding: 0;
+  }
+  ol.steps > li {
+    counter-increment: step;
+    position: relative;
+  }
+  ol.steps-compact > li {
+    padding-left: 1.4em;
+  }
+  ol.steps-compact > li::before {
+    content: counter(step) "." / "";
+    position: absolute;
+    left: 0;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  ol.steps-guide > li {
+    padding-left: 30px;
+    min-height: 22px;
+    font-size: 13px;
+    line-height: 1.625;
+    color: var(--fg-2);
+  }
+  ol.steps-guide > li::before {
+    content: counter(step) / "";
+    position: absolute;
+    left: 0;
+    top: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--fg);
+    font-family: var(--font-num);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+  }
+}
