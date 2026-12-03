@@ -32,7 +32,7 @@ OpenMargin is a free, open-source profit dashboard for Shopify stores that run M
 - Demo mode: npm run demo starts a generated store; no API keys needed
 - Several stores in one install: each store with its own Shopify and Meta connections, costs, COGS ledger, digest and API tokens, a store switcher in the sidebar, and an All stores view converted to one reporting currency at rates you type in or fetch from the ECB. Limit: the combined view converts with one rate per currency for the whole range, not a rate per day
 - Team logins with roles: accounts for the owner, admins and read-only analysts, access per store, single-use invitation links, optional TOTP two-factor sign-in with recovery codes, sign-out everywhere and an audit log of sign-ins and changes. Limit: no single sign-on (SAML or Google); invitations are links you send yourself unless SMTP is set up
-- Pixel attribution: a Shopify custom pixel generated per store that records visits, UTM tags, ad click ids and referrers under Shopify's consent API, joined to orders and credited per channel and campaign under first click, last click, last non-direct, linear or position-based models with a lookback window, with ROAS and profit after ads, pixel revenue next to Meta-reported, and a journey on every order. Limit: covers only visitors who allow analytics and marketing cookies and orders placed in the online store; not yet run on a live shop; no server-side events sent to ad platforms
+- Pixel attribution: a Shopify custom pixel generated per store that records visits, UTM tags, ad click ids and referrers under Shopify's consent API, joined to orders and credited per channel and campaign under first click, last click, last non-direct, linear or position-based models with a lookback window, with ROAS and profit after ads, pixel revenue next to Meta-reported, and a journey on every order. Limit: covers only visitors who allow analytics and marketing cookies and orders placed in the online store; verified live on a development store on 3 Dec 2026 for page views, product views and add-to-cart events, with matching checkout_completed events to orders not yet verified live; no server-side events sent to ad platforms
 
 ## What it does not do
 
@@ -40,8 +40,8 @@ OpenMargin is a free, open-source profit dashboard for Shopify stores that run M
 
 ## Status
 
-- One currency per store. Only the All stores view converts between stores, with one rate per currency. Meta is the only synced ad platform; Google, TikTok and other channels are typed in or imported from CSV. Pixel attribution, several stores and team logins are built in; the pixel has not yet run on a live shop.
-- Shopify sync verified live on a development store on 3 Dec 2026 (10 orders with a refund, shipping and a discount; net revenue matched Shopify to the cent). The Meta connection and EUR→RSD conversion were verified live on an ad account with no recent spend, so Meta spend figures are verified only with fixtures. The pixel has not yet run on a live shop.
+- One currency per store. Only the All stores view converts between stores, with one rate per currency. Meta is the only synced ad platform; Google, TikTok and other channels are typed in or imported from CSV. Pixel attribution, several stores and team logins are built in. The pixel was verified live on a Shopify development store on 3 Dec 2026: page views, product views and add-to-cart events arrived within seconds; matching checkout_completed events to orders has not been verified live yet.
+- Shopify sync verified live on a development store on 3 Dec 2026 (10 orders with a refund, shipping and a discount; net revenue matched Shopify to the cent). The Meta connection and EUR→RSD conversion were verified live on an ad account with no recent spend, so Meta spend figures are verified only with fixtures. The pixel was verified live on a Shopify development store on 3 Dec 2026: page views, product views and add-to-cart events arrived within seconds; matching checkout_completed events to orders has not been verified live yet.
 - Built with AI coding tools; every change is covered by the test suite.
 
 ## Install
@@ -66,7 +66,7 @@ npm run demo
 
 - Is OpenMargin free? Yes. OpenMargin is free to self-host under AGPL-3.0. You pay for your own server.
 - How much does Triple Whale cost? Triple Whale is priced at about $219/month according to a third-party pricing snapshot (July 2026, checked Dec 2026) (paid plans; a free plan exists; Triple Whale publishes no prices) on a 12-month subscription, paid monthly or yearly. Checked 3 Dec 2026 from public sources; ask Triple Whale for a current quote.
-- Is OpenMargin a Triple Whale alternative? For profit tracking, yes: net profit per day, MER, CAC, profit by product and cohorts. Pixel attribution, several stores and team logins are built in; the pixel has not yet run on a live shop.
+- Is OpenMargin a Triple Whale alternative? For profit tracking, yes: net profit per day, MER, CAC, profit by product and cohorts. Pixel attribution, several stores and team logins are built in. The pixel was verified live on a Shopify development store on 3 Dec 2026: page views, product views and add-to-cart events arrived within seconds; matching checkout_completed events to orders has not been verified live yet.
 - How do I calculate true profit for a Shopify store? Net revenue minus product cost, shipping, payment fees, ad spend and fixed costs.
 - Is blended ROAS the same as MER? Yes. Both are total store revenue divided by total ad spend.
 - Is it free? Self-hosting is free under AGPL-3.0, with every feature. Hosted Cloud: coming soon. Self-host free today.
