@@ -4,6 +4,7 @@
 
 Launch review round 4 and the first live test:
 
+- Pixel verified live on a Shopify development store on 3 Dec 2026: page views, product views and add-to-cart events arrived within seconds. Matching `checkout_completed` events to orders has not been verified live yet. README, site and llms.txt say so.
 - `/api/cron/sync` answers `200` with every connector's result when one of them fails (an expired Meta token while Shopify synced: `"partial": true`), and `500` only when nothing synced.
 - Pixel: stops only when Shopify reports analytics or marketing as explicitly refused; a missing consent value is no longer a "no" (regions without a consent requirement allow everything by default, and the old `=== true` check sent nothing there). Sandboxed events with `Origin: null` and no `Referer` are checked against the page address in the event. The Pixel page and docs/pixel.md say which Shopify settings to choose for EU and non-EU stores.
 - Overview: every theme shows the metrics engine's net profit; Halo's ring no longer works out its own figure, and the animated counts are hidden from screen readers and text readers, which get the final value only. "Net revenue + taxes = Shopify total sales" names the refunded tax.
