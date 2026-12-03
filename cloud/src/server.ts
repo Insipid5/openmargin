@@ -44,6 +44,8 @@ async function main() {
   const server = createServer(nodeHandler(createApp({ cfg, store, controller, log }), cfg, log));
   server.requestTimeout = 30_000;
   server.listen(cfg.port, () => log.info("listening", { port: cfg.port, dryRun: cfg.dryRun, store: cfg.databaseUrl ? "postgres" : "memory", graceDays: cfg.graceDays }));
+  // Pick up where a restart or redeploy left off (open jobs run now; stuck customers get a job).
+  await controller.resumeOnBoot().catch((err) => log.error("resume on boot failed", { err }));
   worker.start(cfg.workerIntervalMs, cfg.sweepIntervalMs);
 
   const shutdown = () => {

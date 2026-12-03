@@ -1,14 +1,17 @@
 /**
  * Job runner: claims due jobs from the store, runs them, and retries failures with
- * exponential backoff (30 s, 1 min, 2 min ... capped at 1 h) up to MAX_JOB_ATTEMPTS.
- * Jobs live in the database, so a restart or redeploy loses nothing.
+ * exponential backoff (30 s, 1 min, 2 min ... capped at 1 h) up to MAX_JOB_ATTEMPTS. Provision jobs
+ * never give up: their backoff is capped at 15 min and they retry until the instance exists.
+ * Jobs live in the database, so a restart or redeploy loses nothing (and boot wakes them).
  */
-import { Controller, MAX_JOB_ATTEMPTS, Reschedule } from "./controller.js";
+import { Controller, MAX_JOB_ATTEMPTS, Reschedule, RETRY_FOREVER } from "./controller.js";
 import type { Logger } from "./log.js";
-import { scrub } from "./log.js";
+import { errorText } from "./log.js";
 import type { Store } from "./store.js";
 
-export const backoffMs = (attempt: number) => Math.min(3_600_000, 30_000 * 2 ** Math.max(0, attempt - 1));
+export const backoffMs = (attempt: number, capMs = 3_600_000) => Math.min(capMs, 30_000 * 2 ** Math.min(20, Math.max(0, attempt - 1)));
+/** Backoff cap for jobs that retry forever. */
+export const FOREVER_CAP_MS = 15 * 60_000;
 
 export class Worker {
   private timer?: NodeJS.Timeout;
@@ -38,15 +41,18 @@ export class Worker {
             await this.store.rescheduleJob(job.id, err.at);
             continue;
           }
-          const message = scrub(err instanceof Error ? err.message : String(err)).slice(0, 500);
-          if (job.attempts >= MAX_JOB_ATTEMPTS) {
-            log.error("job failed, giving up", { error: message });
+          const message = errorText(err) ?? "unknown error";
+          const forever = RETRY_FOREVER.has(job.kind);
+          if (job.attempts >= MAX_JOB_ATTEMPTS && !forever) {
+            log.error(`${job.kind} job failed, giving up (attempt ${job.attempts})`, { error: message });
             await this.store.failJob(job.id, message, null);
+            await this.controller.jobFailed(job, message, true).catch((e) => log.error("failure handler failed", { err: e }));
             await this.controller.jobGaveUp(job, message).catch((e) => log.error("give-up handler failed", { err: e }));
           } else {
-            const retryAt = new Date(this.now().getTime() + backoffMs(job.attempts));
-            log.warn("job failed, will retry", { error: message, retryAt: retryAt.toISOString() });
+            const retryAt = new Date(this.now().getTime() + backoffMs(job.attempts, forever ? FOREVER_CAP_MS : undefined));
+            log.warn(`${job.kind} job failed (attempt ${job.attempts}), will retry at ${retryAt.toISOString()}`, { error: message, retryAt: retryAt.toISOString() });
             await this.store.failJob(job.id, message, retryAt);
+            await this.controller.jobFailed(job, message, false).catch((e) => log.error("failure handler failed", { err: e }));
           }
         }
       }

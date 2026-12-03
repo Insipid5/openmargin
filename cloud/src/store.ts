@@ -97,6 +97,11 @@ export interface Store {
   /** Runs the job again later without counting this run as an attempt. */
   rescheduleJob(id: number, at: Date): Promise<void>;
   cancelJobs(customerId: string, kinds: JobKind[]): Promise<void>;
+  /**
+   * Makes open jobs of these kinds due at `at` and drops their locks (boot after a restart or
+   * redeploy, admin retry). Only one cloud-control replica runs, so no live worker holds a lock then.
+   */
+  wakeJobs(kinds: JobKind[], at: Date, customerId?: string): Promise<number>;
   close(): Promise<void>;
 }
 
@@ -198,6 +203,16 @@ export class MemoryStore implements Store {
   }
   async cancelJobs(customerId: string, kinds: JobKind[]) {
     for (const j of this.jobs) if (j.customerId === customerId && kinds.includes(j.kind)) j.done = true;
+  }
+  async wakeJobs(kinds: JobKind[], at: Date, customerId?: string) {
+    let n = 0;
+    for (const j of this.jobs) {
+      if (j.done || !kinds.includes(j.kind) || (customerId && j.customerId !== customerId)) continue;
+      j.lockedUntil = undefined;
+      if (j.runAt > at) j.runAt = at;
+      n++;
+    }
+    return n;
   }
   /** Test helper. */
   openJobs() {
@@ -390,6 +405,12 @@ export class PgStore implements Store {
   }
   async cancelJobs(customerId: string, kinds: JobKind[]) {
     await this.sql`update jobs set done_at = now() where customer_id = ${customerId} and done_at is null and kind in ${this.sql(kinds)}`;
+  }
+  async wakeJobs(kinds: JobKind[], at: Date, customerId?: string) {
+    const rows = customerId
+      ? await this.sql`update jobs set locked_until = null, run_at = least(run_at, ${at}) where done_at is null and kind in ${this.sql(kinds)} and customer_id = ${customerId} returning id`
+      : await this.sql`update jobs set locked_until = null, run_at = least(run_at, ${at}) where done_at is null and kind in ${this.sql(kinds)} returning id`;
+    return rows.length;
   }
   async close() {
     await this.sql.end({ timeout: 5 });

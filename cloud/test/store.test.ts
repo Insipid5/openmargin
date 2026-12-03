@@ -100,6 +100,14 @@ for (const [name, make] of stores) {
     assert.equal(await s.hasOpenJob("email", customer().id), true);
     await s.cancelJobs(customer().id, ["email"]);
     assert.equal(await s.hasOpenJob("email", customer().id), false);
+    // wakeJobs: a provision waiting on its backoff (and still locked by a crashed run) is due again at once.
+    await s.enqueue("provision", customer().id, {}, new Date(t0.getTime() + 3_600_000));
+    const [locked] = await s.claimJobs(10, 600_000, new Date(t0.getTime() + 3_600_000));
+    assert.ok(locked);
+    await s.enqueue("email", customer().id, {}, new Date(t0.getTime() + 7_200_000));
+    assert.equal(await s.wakeJobs(["provision"], t0, customer().id), 1);
+    const woken = await s.claimJobs(10, 600_000, t0);
+    assert.deepEqual(woken.map((x) => x.kind), ["provision"], "only the provision job is woken; its lock is gone");
     await s.close();
   });
 

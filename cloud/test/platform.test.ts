@@ -7,7 +7,7 @@ import { memoryLogger, redact, scrub } from "../src/log.js";
 import { LogMailer } from "../src/mail.js";
 import { DryRunRailway, RailwayClient, RailwayError, type Transport } from "../src/railway.js";
 import { MemoryStore } from "../src/store.js";
-import { Worker, backoffMs } from "../src/worker.js";
+import { FOREVER_CAP_MS, Worker, backoffMs } from "../src/worker.js";
 import { fixture, harness, signedRequest, testEnv } from "./helpers.js";
 
 test("config: grace period is capped at 30 days, products are required, secrets have minimum lengths", () => {
@@ -80,9 +80,10 @@ test("Railway client: retries 429 honouring Retry-After, does not retry a mutati
   assert.ok(!JSON.stringify(log.lines).includes("tok"), "tokens never logged");
 });
 
-test("job backoff grows exponentially and is capped at one hour", () => {
-  assert.deepEqual([1, 2, 3, 4].map(backoffMs), [30_000, 60_000, 120_000, 240_000]);
+test("job backoff grows exponentially and is capped at one hour (15 minutes for jobs that never give up)", () => {
+  assert.deepEqual([1, 2, 3, 4].map((n) => backoffMs(n)), [30_000, 60_000, 120_000, 240_000]);
   assert.equal(backoffMs(20), 3_600_000);
+  assert.equal(backoffMs(500, FOREVER_CAP_MS), 15 * 60_000);
 });
 
 test("DRY_RUN: whole flow runs without Railway, logs the plan with variable names only", async () => {
@@ -107,7 +108,7 @@ test("DRY_RUN: whole flow runs without Railway, logs the plan with variable name
 
   assert.deepEqual(
     railway.calls.map((x) => x.op),
-    ["serviceCreate", "serviceInstanceUpdate", "volumeCreate", "serviceConnect", "serviceInstanceDeployV2", "serviceCreate", "serviceInstanceUpdate", "serviceConnect", "serviceInstanceDeployV2", "serviceDomainCreate"],
+    ["serviceCreate", "serviceInstanceUpdate", "volumeCreate", "serviceInstanceUpdate", "serviceInstanceDeployV2", "serviceCreate", "serviceInstanceUpdate", "serviceInstanceUpdate", "deploymentTriggerCreate", "serviceInstanceDeployV2", "serviceDomainCreate"],
   );
   const appCreate = railway.calls[5]?.args;
   assert.deepEqual(appCreate?.variableNames, ["ADMIN_PASSWORD", "APP_SECRET", "CRON_SECRET", "DATABASE_URL", "HOSTED", "NODE_ENV", "OPENMARGIN_PLAN", "TRUST_PROXY"].sort());
@@ -149,7 +150,7 @@ test("admin: basic auth required, failed sign-ins are throttled, actions need CS
   assert.equal(h.fake.services.size, 0);
 });
 
-test("admin retry re-runs a failed provisioning", async () => {
+test("admin retry runs a provisioning that keeps failing at once instead of after its backoff", async () => {
   const h = harness();
   h.fake.failNext.set("serviceCreate", 1000);
   await h.send("subscription.active.json");
@@ -158,9 +159,11 @@ test("admin retry re-runs a failed provisioning", async () => {
     await h.drain();
   }
   let [c] = await h.store.listCustomers();
-  assert.equal(c?.status, "failed");
+  assert.equal(c?.status, "provisioning", "provisioning never gives up");
+  assert.match(c?.lastError ?? "", /serviceCreate: HTTP 429/);
   h.fake.failNext.clear();
   assert.ok(c);
+  h.advance(60_000); // job is waiting on its backoff
   assert.equal(await h.controller.adminRetry(c.id), true);
   await h.drain();
   h.advance(31_000);

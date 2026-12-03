@@ -29,6 +29,18 @@ export function scrub(s: string): string {
     .replace(/whsec_[A-Za-z0-9+/=_-]+/g, "whsec_[redacted]");
 }
 
+/** One line of error text for a log message: message plus GraphQL code and trace id when known. */
+export function errorText(e: unknown): string | undefined {
+  if (e === undefined || e === null || e === "") return undefined;
+  if (e instanceof Error) {
+    const x = e as Error & { code?: unknown; traceId?: unknown };
+    const extra = [x.code ? `code=${String(x.code)}` : "", x.traceId ? `trace=${String(x.traceId)}` : ""].filter(Boolean).join(" ");
+    const text = x.message.includes("code=") || !extra ? x.message : `${x.message} [${extra}]`;
+    return scrub(text).slice(0, 500);
+  }
+  return scrub(typeof e === "string" ? e : JSON.stringify(e)).slice(0, 500);
+}
+
 export interface Logger {
   debug(msg: string, fields?: Fields): void;
   info(msg: string, fields?: Fields): void;
@@ -42,6 +54,10 @@ export function createLogger(base: Fields = {}, sink: (line: string) => void = (
   const order: Level[] = ["debug", "info", "warn", "error"];
   const write = (level: Level, msg: string, fields?: Fields) => {
     if (order.indexOf(level) < order.indexOf(minLevel)) return;
+    // Railway's log view shows the message but drops most attributes, so the error text (already
+    // scrubbed of credentials) goes into the message as well as into its own attribute.
+    const detail = errorText(fields?.error ?? fields?.err);
+    if (detail) msg = `${msg}: ${detail}`;
     const entry = redact({ ts: new Date().toISOString(), level, msg, ...base, ...fields }) as Fields;
     sink(JSON.stringify(entry));
   };

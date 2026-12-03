@@ -14,6 +14,11 @@ import type { Customer, CustomerStatus, Job, Store } from "./store.js";
 
 export const PG_MOUNT = "/var/lib/postgresql/data";
 export const MAX_JOB_ATTEMPTS = 8;
+/**
+ * Job kinds that never give up: a paying customer's instance is retried (capped backoff) until it
+ * exists. At MAX_JOB_ATTEMPTS the owner gets one alert; the job keeps going.
+ */
+export const RETRY_FOREVER = new Set<Job["kind"]>(["provision"]);
 const DAY = 86_400_000;
 const HEALTH_POLL_MS = 30_000;
 /** Customers handled at once by the hourly sweep. */
@@ -218,6 +223,50 @@ export class Controller {
     }
   }
 
+  /** Every failed attempt of a job: the latest error is kept on the customer (shown in /admin). */
+  async jobFailed(job: Job, error: string, final: boolean): Promise<void> {
+    if (job.kind !== "provision") return;
+    const c = await this.d.store.getCustomer(job.customerId);
+    if (!c) return;
+    await this.d.store.updateCustomer(c.id, { lastError: error });
+    if (!final && job.attempts === MAX_JOB_ATTEMPTS) await this.alert({ ...c, lastError: error }, `${job.kind} still failing after ${job.attempts} attempts (retrying automatically)`);
+  }
+
+  /**
+   * On boot (after a restart or a fix is deployed): open provision jobs run now instead of after
+   * their backoff, and any customer whose provisioning stopped is picked up again.
+   */
+  async resumeOnBoot(): Promise<void> {
+    const woken = await this.d.store.wakeJobs(["provision", "deprovision"], this.now());
+    if (woken) this.d.log.info(`resuming ${woken} open job(s) after boot`);
+    await this.resume();
+  }
+
+  /**
+   * Customers who paid but have no instance and no job working on it get a new provision job.
+   * Runs on boot and every sweep, so nobody needs the admin password to unstick a customer. A
+   * customer that failed only its health check (deployed, with a domain) is left to /admin.
+   */
+  async resume(): Promise<number> {
+    let n = 0;
+    for (const c of await this.d.store.listCustomers()) {
+      if (c.plan === "unknown") continue;
+      const unfinished = !c.railway.appDeployed || !c.railway.domain;
+      if (!(c.status === "pending" || c.status === "provisioning" || (c.status === "failed" && unfinished))) continue;
+      if ((await this.d.store.hasOpenJob("provision", c.id)) || (await this.d.store.hasOpenJob("await_health", c.id))) continue;
+      if (c.status === "provisioning" && !unfinished) {
+        await this.d.store.updateCustomer(c.id, { provisionStartedAt: this.now() });
+        await this.d.store.enqueue("await_health", c.id, {}, this.now());
+      } else {
+        if (c.status === "failed") await this.d.store.updateCustomer(c.id, { status: "pending", provisionStartedAt: undefined });
+        await this.d.store.enqueue("provision", c.id, {}, this.now());
+      }
+      this.d.log.info(`resuming provisioning of ${c.slug}`, { customer: c.id, status: c.status, lastError: c.lastError });
+      n++;
+    }
+    return n;
+  }
+
   /** Called when a job gave up after MAX_JOB_ATTEMPTS. */
   async jobGaveUp(job: Job, error: string): Promise<void> {
     const c = await this.d.store.getCustomer(job.customerId);
@@ -365,8 +414,16 @@ export class Controller {
    * Anything still literal or too short is replaced with a value from node:crypto. Values are never logged.
    */
   private async ensureSecrets(serviceId: string, lengths: Record<string, number>): Promise<void> {
-    if (this.cfg.railway.secretSource !== "railway" || this.cfg.dryRun) return;
-    const vars = await this.d.railway.getVariables(serviceId);
+    if (this.cfg.dryRun) return;
+    let vars: Record<string, string>;
+    try {
+      vars = await this.d.railway.getVariables(serviceId);
+    } catch (err) {
+      // Rendering can fail (e.g. a ${{secret()}} Railway does not support outside templates): read the stored values instead.
+      if (!(err instanceof RailwayError) || err.transient) throw err;
+      this.d.log.warn("rendered variables unavailable, checking stored values", { serviceId, error: err });
+      vars = await this.d.railway.getVariables(serviceId, { unrendered: true });
+    }
     const replace: Record<string, string> = {};
     for (const [name, length] of Object.entries(lengths)) {
       const v = vars[name];
@@ -542,6 +599,7 @@ export class Controller {
    */
   async sweep(): Promise<void> {
     const now = this.now();
+    await this.resume().catch((err) => this.d.log.error("resume failed", { err }));
     const customers = await this.d.store.listCustomers();
     let next = 0;
     const lane = async () => {
@@ -584,6 +642,7 @@ export class Controller {
       if (!(await this.d.store.hasOpenJob("provision", id))) await this.d.store.enqueue("provision", id, {}, this.now());
       return true;
     }
+    if (c.status === "provisioning" && (await this.d.store.wakeJobs(["provision"], this.now(), id)) > 0) return true;
     if (c.status === "provisioning" && !(await this.d.store.hasOpenJob("provision", id)) && !(await this.d.store.hasOpenJob("await_health", id))) {
       await this.d.store.updateCustomer(id, { provisionStartedAt: this.now() });
       await this.d.store.enqueue("provision", id, {}, this.now());

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Controller, SWEEP_CONCURRENCY } from "../src/controller.js";
 import { instanceCronSecret } from "../src/crypto.js";
+import { MemoryStore } from "../src/store.js";
 import { fixture, harness, signedRequest } from "./helpers.js";
 
 const DAY = 86_400_000;
@@ -33,17 +34,19 @@ test("paid subscription becomes a private instance: Postgres + volume + app in t
     "serviceInstanceUpdate",
     "volumeCreate",
     "variables",
-    "serviceConnect",
+    "serviceInstanceUpdate", // source: image, environment-scoped (serviceConnect is refused for project tokens)
     "serviceInstanceDeployV2",
     "serviceCreate",
     "serviceInstanceUpdate",
     "variables",
-    "serviceConnect",
+    "serviceInstanceUpdate", // source: repo
+    "deploymentTriggers",
+    "deploymentTriggerCreate", // branch
     "serviceInstanceDeployV2",
     "domains",
     "serviceDomainCreate",
   ]);
-  const updates = h.fake.calls.filter((x) => x.op === "serviceInstanceUpdate").map((x) => x.variables.input);
+  const updates = h.fake.calls.filter((x) => x.op === "serviceInstanceUpdate" && !(x.variables.input as Record<string, unknown>).source).map((x) => x.variables.input);
   for (const u of updates) assert.deepEqual((u as Record<string, unknown>).multiRegionConfig, { "europe-west4-drams3a": { numReplicas: 1 } });
   const vol = h.fake.calls.find((x) => x.op === "volumeCreate")?.variables.input as Record<string, unknown>;
   assert.equal(vol.mountPath, "/var/lib/postgresql/data");
@@ -54,7 +57,9 @@ test("paid subscription becomes a private instance: Postgres + volume + app in t
   assert.ok(app && db);
   assert.equal(db.name, `${c.slug}-db`);
   assert.deepEqual(db.source, { image: "ghcr.io/railwayapp-templates/postgres-ssl:18" });
-  assert.deepEqual(app.source, { repo: "Insipid5/openmargin", branch: "main" });
+  assert.deepEqual(app.source, { repo: "Insipid5/openmargin" });
+  assert.equal(app.branch, "main");
+  assert.ok(!h.fake.ops().includes("serviceConnect"));
   assert.equal(app.variables.HOSTED, "true");
   assert.equal(app.variables.TRUST_PROXY, "1");
   assert.equal(app.variables.OPENMARGIN_PLAN, "founding");
@@ -419,6 +424,93 @@ test("a full Railway project fails the provision with a clear error before any s
   }
   assert.equal(h.fake.ops().filter((o) => o === "serviceCreate").length, 0, "no half-built instance");
   const [c] = await h.store.listCustomers();
-  assert.equal(c?.status, "failed");
+  assert.equal(c?.status, "provisioning", "keeps retrying until the owner makes room");
   assert.match(c?.lastError ?? "", /Railway project is full: 3 of 4 services/);
+  assert.equal(await h.store.hasOpenJob("provision", c?.id ?? ""), true);
+});
+
+/** The production state of 2026-12-03: database service + volume created, no source, never deployed. */
+async function halfCreated(h: ReturnType<typeof harness>, status: "failed" | "provisioning") {
+  await h.send("subscription.active.json");
+  let [c] = await h.store.listCustomers();
+  assert.ok(c);
+  await h.store.cancelJobs(c.id, ["provision"]); // the old job gave up
+  const dbId = "d8b28ae3-23a8-4fbd-9fd8-4444f0f9b28f";
+  h.fake.services.set(dbId, { name: `${c.slug}-db`, variables: { POSTGRES_PASSWORD: "${{secret(32)}}" } });
+  h.fake.volumes.set("ed3efa49-f3b9-4c72-9e05-cc11de60a6a0", dbId);
+  c = await h.store.updateCustomer(c.id, {
+    status,
+    railway: { dbServiceId: dbId, dbVolumeId: "ed3efa49-f3b9-4c72-9e05-cc11de60a6a0" },
+    lastError: "provision failed",
+    provisionStartedAt: new Date("2026-12-03T09:00:00Z"),
+  });
+  return c;
+}
+
+test("the half-created production customer (db service + volume, no source, failed) completes after boot, reusing both", async () => {
+  const h = harness();
+  const c0 = await halfCreated(h, "failed");
+  await h.controller.resumeOnBoot();
+  await h.drain();
+  h.advance(31_000);
+  await h.drain();
+  const [c] = await h.store.listCustomers();
+  assert.equal(c?.status, "active");
+  assert.equal(c?.railway.dbServiceId, c0.railway.dbServiceId, "database service reused");
+  assert.equal(c?.railway.dbVolumeId, c0.railway.dbVolumeId, "volume reused");
+  assert.equal(h.fake.volumes.size, 1, "no second volume");
+  assert.equal([...h.fake.services.values()].filter((s) => s.name === `${c0.slug}-db`).length, 1, "no second database service");
+  assert.ok(!h.fake.ops().includes("volumeCreate"));
+  assert.deepEqual(h.fake.services.get(c0.railway.dbServiceId as string)?.source, { image: "ghcr.io/railwayapp-templates/postgres-ssl:18" });
+  assert.ok(h.mailer.sent.some((m) => m.to === "merchant@example.com" && /setup/i.test(m.text)), "welcome email");
+  assert.ok(h.log.lines.some((l) => String(l.msg).startsWith(`resuming provisioning of ${c0.slug}`)));
+});
+
+test("the hourly sweep resumes a customer left without a job, no admin password needed", async () => {
+  const h = harness();
+  await halfCreated(h, "provisioning");
+  await h.controller.sweep();
+  await h.drain();
+  h.advance(31_000);
+  await h.drain();
+  const [c] = await h.store.listCustomers();
+  assert.equal(c?.status, "active");
+});
+
+test("a provision that keeps failing retries forever (capped backoff), alerts the owner once, logs the error in the message; boot runs it at once", async () => {
+  const h = harness({ OWNER_EMAIL: "owner@example.com" });
+  h.fake.failNext.set("serviceCreate", 100_000);
+  await h.send("subscription.active.json");
+  for (let i = 0; i < 40; i++) {
+    h.advance(15 * 60_000);
+    await h.drain();
+  }
+  let [c] = await h.store.listCustomers();
+  assert.equal(c?.status, "provisioning");
+  assert.equal((h.store as MemoryStore).openJobs().find((j) => j.kind === "provision")?.attempts, 40);
+  assert.equal(h.mailer.sent.filter((m) => m.to === "owner@example.com").length, 1, "one alert, not one per attempt");
+  const warn = h.log.lines.find((l) => String(l.msg).startsWith("provision job failed (attempt 1), will retry at"));
+  assert.match(String(warn?.msg), /: serviceCreate: HTTP 429$/);
+  // The fix is deployed: the job runs on boot, not after its 15-minute backoff.
+  h.fake.failNext.clear();
+  h.advance(60_000);
+  await h.controller.resumeOnBoot();
+  await h.drain();
+  h.advance(31_000);
+  await h.drain();
+  [c] = await h.store.listCustomers();
+  assert.equal(c?.status, "active");
+});
+
+test("when rendering variables fails, the secret check reads the stored values and replaces literal secret()", async () => {
+  const h = harness();
+  h.fake.rendersSecrets = false;
+  h.fake.renderFails = true;
+  await h.send("subscription.active.json");
+  await h.drain();
+  const [c] = await h.store.listCustomers();
+  const db = h.fake.services.get(c?.railway.dbServiceId as string);
+  assert.equal(db?.variables.POSTGRES_PASSWORD?.length, 32);
+  assert.ok(!db?.variables.POSTGRES_PASSWORD?.includes("${{"));
+  assert.ok(h.fake.calls.some((x) => x.op === "variables" && x.variables.unrendered === true));
 });
