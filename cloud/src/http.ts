@@ -4,6 +4,7 @@
  *   GET|POST /setup/:token        one-time owner password page (fallback until the app has BOOTSTRAP_TOKEN)
  *   GET /admin, POST /admin/...   owner dashboard (basic auth)
  *   GET /health                   liveness
+ *   GET /status.json              read-only numbers for the owner's monitoring (Bearer CONTROL_STATUS_TOKEN; no emails or names)
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Config } from "./config.js";
@@ -11,6 +12,7 @@ import type { Controller } from "./controller.js";
 import { hmac, safeEqual } from "./crypto.js";
 import type { Logger } from "./log.js";
 import { parseEvent, PayloadError } from "./polar.js";
+import { scrub } from "./log.js";
 import { RateLimiter } from "./ratelimit.js";
 import type { Customer, Store } from "./store.js";
 import { verifyWebhook, WebhookVerificationError } from "./webhook.js";
@@ -176,8 +178,51 @@ export function createApp({ cfg, store, controller, log }: AppDeps) {
     return html(200, renderAdmin(await store.listCustomers(), csrf, cfg));
   }
 
+  /**
+   * Read-only status for monitoring (oss-forge `manage`). Counts and per-instance state only: no email,
+   * name, Polar ids, setup tokens or Railway ids. Errors are scrubbed. 404 while CONTROL_STATUS_TOKEN is unset.
+   */
+  async function status(req: Request): Promise<Response> {
+    if (!cfg.statusToken) return json(404, { error: "not found" });
+    if (authFailures.blocked(req.ip)) return json(429, { error: "too many failed attempts" });
+    const h = req.headers.authorization ?? "";
+    if (!h.startsWith("Bearer ") || !safeEqual(h.slice(7).trim(), cfg.statusToken)) {
+      authFailures.take(req.ip);
+      return json(401, { error: "unauthorized" });
+    }
+    const customers = await store.listCustomers();
+    const jobs = await store.jobStats();
+    const by = (key: (c: Customer) => string) => {
+      const m: Record<string, number> = {};
+      for (const c of customers) m[key(c)] = (m[key(c)] ?? 0) + 1;
+      return m;
+    };
+    const live = customers.filter((c) => c.status === "active" || c.status === "cancel_scheduled");
+    return json(200, {
+      generatedAt: new Date().toISOString(),
+      dryRun: cfg.dryRun,
+      customers: {
+        total: customers.length,
+        byStatus: by((c) => c.status),
+        byPlan: by((c) => c.plan),
+        unhealthy: live.filter((c) => c.lastHealthAt && !c.lastHealthOk).length,
+      },
+      instances: customers.map((c) => ({
+        slug: c.slug,
+        plan: c.plan,
+        status: c.status,
+        createdAt: c.createdAt.toISOString(),
+        lastHealthAt: c.lastHealthAt?.toISOString() ?? null,
+        lastHealthOk: c.lastHealthOk ?? null,
+        lastError: c.lastError ? scrub(c.lastError).slice(0, 300) : null,
+      })),
+      jobs: { open: jobs.open, retrying: jobs.retrying.map((j) => ({ kind: j.kind, attempts: j.attempts, lastError: scrub(j.lastError).slice(0, 300) })) },
+    });
+  }
+
   return async function handle(req: Request): Promise<Response> {
     const path = req.path;
+    if (path === "/status.json") return req.method === "GET" ? status(req) : json(405, { error: "method not allowed" });
     if (path === "/health" && req.method === "GET") return json(200, { ok: true, dryRun: cfg.dryRun });
     if (path === "/webhooks/polar") return req.method === "POST" ? webhook(req) : json(405, { error: "method not allowed" });
     const setupMatch = /^\/setup\/([A-Za-z0-9_-]{1,200})$/.exec(path);
