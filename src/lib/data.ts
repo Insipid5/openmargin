@@ -6,6 +6,7 @@ import { currentStore, currentStoreId } from "@/lib/stores";
 import { getDb, type Db } from "@/db";
 import { unitCostSql } from "@/db/cost-sql";
 import {
+  adCampaignSpend,
   adInsights,
   ALERT_KINDS,
   alertRules,
@@ -24,7 +25,7 @@ import {
   syncRuns,
   variants,
 } from "@/db/schema";
-import { manualToAdFacts } from "@/lib/ad-spend";
+import { withCampaigns } from "@/lib/ad-spend";
 import {
   addDays,
   allocateOrderCosts,
@@ -221,7 +222,11 @@ async function loadAds(db: Db, storeId: number, range: DateRange): Promise<AdFac
       .from(manualAdSpend)
       .where(and(eq(manualAdSpend.storeId, storeId), gte(manualAdSpend.date, range.from), sql`${manualAdSpend.date} <= ${range.to}`)),
   ]);
-  return [...rows.map(({ date, ...r }) => ({ ...r, day: date, channel: "meta" as const })), ...manualToAdFacts(manual)];
+  const campaigns = await db
+    .select()
+    .from(adCampaignSpend)
+    .where(and(eq(adCampaignSpend.storeId, storeId), gte(adCampaignSpend.date, range.from), sql`${adCampaignSpend.date} <= ${range.to}`));
+  return [...rows.map(({ date, ...r }) => ({ ...r, day: date, channel: "meta" as const })), ...withCampaigns(manual, campaigns)];
 }
 
 export interface Facts {
@@ -500,7 +505,7 @@ export async function listCostKeys() {
 /** Report pages send new installs to onboarding until the first data arrives. */
 export async function requireStoreData() {
   const { redirect } = await import("next/navigation");
-  if (!isDemo() && !(await hasStoreData())) redirect("/welcome");
+  if (!isDemo() && !(await hasStoreData())) redirect("/setup");
 }
 
 export async function hasStoreData(): Promise<boolean> {

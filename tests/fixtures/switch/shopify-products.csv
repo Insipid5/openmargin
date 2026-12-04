@@ -1,0 +1,5 @@
+Handle,Title,Body (HTML),Vendor,Option1 Name,Option1 Value,Variant SKU,Variant Grams,Variant Inventory Qty,Variant Price,Cost per item,Status
+hand-grinder,Hand Grinder,<p>Burr grinder</p>,Northbound,Title,Default Title,GR-01,600,12,89.00,31.50,active
+pour-over-kit,Pour-over Kit,<p>Kit</p>,Northbound,Size,Small,PO-S,400,5,49.00,"17,20",active
+pour-over-kit,,,,,Large,PO-L,500,3,59.00,,active
+mystery,Mystery Box,,Northbound,Title,Default Title,ZZ-404,100,1,10.00,4.00,active

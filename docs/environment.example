@@ -58,3 +58,6 @@ PIXEL_STORE_RATE_LIMIT=
 PIXEL_VISITOR_RATE_LIMIT=
 PIXEL_DAILY_CAP=
 PIXEL_RETENTION_DAYS=
+# Google Ads Script pushes per minute per address and per store (defaults 30 and 12).
+AD_INGEST_RATE_LIMIT=
+AD_INGEST_STORE_RATE_LIMIT=

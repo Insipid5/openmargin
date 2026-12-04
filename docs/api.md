@@ -165,6 +165,22 @@ Pixel attribution per channel and per campaign for the range. `model` = `first_c
       "credit": { "first_click": 61.5, "last_click": 0, "last_non_direct": 0, "linear": 30.75, "position_based": 30.75 } }, … ] }
 ```
 
+### `GET /api/v1/today`
+
+The [Today](today.md) screen: `yesterday` (every cost line, net profit and `avg7NetProfit`), `todaySoFar`, `month` (`goal`, `monthToDate`, `elapsedDays`, `remainingDays`, `progress`, `runRate`, `neededPerDay`, `forecastGap`, `status`: `no-goal`, `reached`, `ahead`, `on-pace`, `behind` or `early`, and `text`, the sentence the page and digest print), `adsToday` (`adBudget`, `fixedPerDay`, `contributionRate`, `breakEvenMer`, `breakEvenRevenue`, `goalMer`, `goalRevenue`) and `issues` (at most three, `kind`, `message`, `href`). Takes no range: yesterday and today are the store's days.
+
+```json
+{ "currency": "USD", "today": "2026-12-11", "month": { "goal": 15000, "monthToDate": 4000, "runRate": 12000, "neededPerDay": 550, "status": "behind", "text": "Month to date $4,000.00 of $15,000.00 (27%), on pace for $12,000.00. Need $550.00 a day." }, "adsToday": { "adBudget": 1000, "breakEvenMer": 2.75, "goalMer": 4.13 } }
+```
+
+### `GET /api/v1/setup`
+
+The [guided setup](setup.md)'s steps (`store`, `shopify`, `costs`, `meta`, `pixel`, `digest`), each with `status` (`done`, `skipped`, `attention`, `todo`) and its checks (`status` `pass`, `warn`, `fail` or `todo`, `detail`, `fix`), plus `score` (0–100), `minutesLeft` and `next`. From what is stored only: it never calls Shopify or Meta.
+
+## Write-only ingest for the Google Ads Script
+
+`POST /api/ingest/ads?k=omi_…` is not part of the read-only API: it takes daily campaign spend from the store's generated Google Ads Script, with a per-store write-only key, rate limits, a size limit and validation. See [google-tiktok.md](google-tiktok.md#the-ingest-address).
+
 ## The profit bridge
 
 The change in net profit is split into eight effects that add up to it exactly:
@@ -203,6 +219,8 @@ The same reports are available to AI assistants over the [Model Context Protocol
 | `explain_profit_change` | range | `/api/v1/profit-change` |
 | `get_attribution` | range, `model`, `lookback` | `/api/v1/attribution` |
 | `get_order_journey` | `order` | `/api/v1/attribution/journey` |
+| `get_today` | none | `/api/v1/today` |
+| `get_setup_status` | none | `/api/v1/setup` |
 
 Every tool except `list_stores` also takes `store` (a store id). Each tool returns its JSON as text and as `structuredContent`. Tool errors (for example a bad range) come back as results with `isError: true`, so the model can correct itself.
 

@@ -125,7 +125,7 @@ for (const theme of ["halo", "meter"] as const) {
   test(`${theme}: no sideways scroll at 390 px`, async ({ browser, baseURL }) => {
     const { ctx, page } = await open(browser, baseURL!, theme);
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const path of ["/", "/ads", "/products", "/customers", "/orders/6101001", "/profit-change", "/digest", "/welcome", "/settings"]) {
+    for (const path of ["/", "/ads", "/products", "/customers", "/orders/6101001", "/profit-change", "/digest", "/setup", "/today", "/import", "/settings"]) {
       await page.goto(path, { waitUntil: "networkidle" });
       expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(390);
     }

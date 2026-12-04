@@ -1,0 +1,5 @@
+event_date,channel,campaign_id,campaign_name,spend,clicks,impressions,conversions,conversion_value,currency
+2026-11-28,google-ads,111,Search - Brand,40.00,60,1800,2,180.00,USD
+2026-11-28,google-ads,112,Search - Generic,25.50,30,1200,1,61.00,USD
+2026-11-28,facebook-ads,999,Prospecting,300.00,400,30000,9,800.00,USD
+2026-11-29,tiktok,333,Spark,95.00,210,22000,1,44.00,USD

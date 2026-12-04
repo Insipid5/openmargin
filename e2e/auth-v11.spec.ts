@@ -43,7 +43,7 @@ test("an API token reads the API, MCP and the Sheets CSV link, and stops working
 
   const list = await api.post("/api/mcp", { headers: auth, data: { jsonrpc: "2.0", id: 1, method: "tools/list" } });
   const names = (await list.json()).result.tools.map((t: { name: string }) => t.name);
-  expect(names).toEqual(["list_stores", "get_profit_summary", "get_daily_pnl", "get_products", "get_campaigns", "explain_profit_change", "get_attribution", "get_order_journey"]);
+  expect(names).toEqual(["list_stores", "get_profit_summary", "get_daily_pnl", "get_products", "get_campaigns", "explain_profit_change", "get_attribution", "get_order_journey", "get_today", "get_setup_status"]);
   const call = await api.post("/api/mcp", {
     headers: auth,
     data: { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "explain_profit_change", arguments: { range: "30" } } },

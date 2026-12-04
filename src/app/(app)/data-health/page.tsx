@@ -12,6 +12,10 @@ import { integer, money } from "@/lib/format";
 import { reconcileDays, unmatchedSpend } from "@/lib/metrics";
 import { rangeFromParams, type SearchParams } from "@/lib/range";
 import { orderPath } from "@/lib/order-path";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { adIngest } from "@/db/schema";
+import { currentStoreId } from "@/lib/stores";
 
 export const metadata = { title: "Data health" };
 
@@ -23,7 +27,8 @@ export default async function DataHealthPage({ searchParams }: { searchParams: S
   await requireViewer();
   await requireStoreData();
   const range = await rangeFromParams(searchParams);
-  const [facts, syncs, missing, pixel] = await Promise.all([loadFacts(range), syncHealth(), variantsWithoutCost(30), pixelHealth()]);
+  const [facts, syncs, missing, pixel, storeId] = await Promise.all([loadFacts(range), syncHealth(), variantsWithoutCost(30), pixelHealth(), currentStoreId()]);
+  const [ingest] = await (await getDb()).select().from(adIngest).where(eq(adIngest.storeId, storeId));
   const pixelIssues = pixelWarnings(pixel);
   const c = facts.settings.currency;
   const reconcile = reconcileDays(facts.orders, facts.refunds);
@@ -43,8 +48,30 @@ export default async function DataHealthPage({ searchParams }: { searchParams: S
       />
       <div className="grid gap-4">
         <PixelWarnings warnings={pixelIssues} title="Pixel" />
+        {ingest && (!ingest.lastPushAt || now - ingest.lastPushAt.getTime() > 2 * 86_400_000 || ingest.lastError) ? (
+          <Panel data-testid="script-health">
+            <PanelHeader
+              title="Google Ads Script"
+              description={
+                !ingest.lastPushAt
+                  ? "The script has not sent any spend yet. Google spend is missing until it runs: check that it is saved and scheduled daily."
+                  : now - ingest.lastPushAt.getTime() > 2 * 86_400_000
+                    ? `No spend from the script since ${dateTime.format(ingest.lastPushAt)}. Google spend after that is missing: check the script's schedule and its log in Google Ads.`
+                    : `The last push was refused: ${ingest.lastError}`
+              }
+              actions={
+                <Link href="/ad-spend#google-ads-script" className="text-[13px] font-medium text-profit hover:underline">
+                  Open the script
+                </Link>
+              }
+            />
+          </Panel>
+        ) : null}
         <Panel>
-          <PanelHeader title="Syncs" description={`A source is stale when it has not synced for ${STALE_HOURS} hours. Failures are counted over the last 7 days.`} />
+          <PanelHeader
+            title="Syncs"
+            description={`A source is stale when it has not synced for ${STALE_HOURS} hours. Failures are counted over the last 7 days.`}
+          />
           <div className="overflow-x-auto">
             <table className="w-full min-w-[620px] text-[13px]">
               <caption className="sr-only">Sync health</caption>

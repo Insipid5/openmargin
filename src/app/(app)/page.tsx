@@ -16,6 +16,8 @@ import { visibleStores } from "@/lib/stores";
 import { CombinedOverview } from "./combined-overview";
 import { cn } from "@/lib/utils";
 import { requireViewer } from "@/lib/auth";
+import { getPrefs } from "@/lib/prefs";
+import { redirect } from "next/navigation";
 import { THEMES } from "@/themes/registry";
 import { currentTheme } from "@/themes/server";
 import { themeSlots } from "@/themes/slots";
@@ -24,7 +26,10 @@ export const metadata = { title: "Overview" };
 
 export default async function OverviewPage({ searchParams }: { searchParams: SearchParams }) {
   await requireViewer();
-  if (param(await searchParams, "view") === "all") {
+  const query = await searchParams;
+  // "/" without anything else is where a sign-in lands: Today, when the store has chosen it.
+  if (Object.keys(query).length === 0 && (await getPrefs()).homePage === "today") redirect("/today");
+  if (param(query, "view") === "all") {
     const stores = await visibleStores();
     if (stores.length > 1) return <CombinedOverview stores={stores} range={await rangeFromParams(searchParams)} />;
   }

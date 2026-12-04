@@ -1,6 +1,7 @@
 import "server-only";
 import { apiRange, attributionApi, campaignsReport, dailyPnl, inStore, orderJourneyApi, productsReport, profitChange, profitSummary, storesReport } from "@/lib/api/service";
 import { MODELS } from "@/lib/attribution/models";
+import { setupReport, todayReport } from "@/lib/api/v05";
 import type { JsonSchema, McpTool } from "./protocol";
 
 const RANGE_PROPS = {
@@ -94,5 +95,21 @@ export const MCP_TOOLS: McpTool[] = [
       additionalProperties: false,
     },
     handler: async (args) => inStore(args.store, async () => orderJourneyApi(args.order)),
+  },
+  {
+    name: "get_today",
+    title: "Today",
+    description:
+      "The owner's one screen: yesterday's net profit with every cost line and the 7-day average, today so far, month to date against the monthly profit goal (run-rate forecast, profit needed per remaining day), the MER today's ads need to break even and to stay on the goal's pace, and at most three issues that need the owner. Use these numbers rather than estimating.",
+    inputSchema: { type: "object", properties: { store: RANGE_PROPS.store }, additionalProperties: false },
+    handler: async (args) => inStore(args.store, async () => todayReport()),
+  },
+  {
+    name: "get_setup_status",
+    title: "Setup checks",
+    description:
+      "The guided setup's checks per step (store, Shopify, costs, Meta, pixel, digest): pass, warn, fail or to do, what was found and what to do, with a progress score.",
+    inputSchema: { type: "object", properties: { store: RANGE_PROPS.store }, additionalProperties: false },
+    handler: async (args) => inStore(args.store, async () => setupReport()),
   },
 ];
