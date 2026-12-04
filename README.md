@@ -168,7 +168,7 @@ Three looks for the same numbers, each in light and dark. Pick one per browser i
 | Team logins with roles <sup>23</sup> | ✅ Roles + 2FA | ✅ Unlimited on paid |
 | Phone app <sup>24</sup> | Web app fits a phone | iOS and Android |
 
-<sup>1</sup> Triple Whale publishes no prices on its [pricing page](https://www.triplewhale.com/pricing). About $219/month for the paid Foundation plan under $250K yearly revenue is from [a third-party pricing snapshot](https://venon.io/blog/triple-whale-pricing) (July 2026, citing Triple Whale's Shopify listing), checked Dec 2026; ask Triple Whale for a current quote. A hosted OpenMargin Cloud is coming soon; self-hosting stays free with every feature.  
+<sup>1</sup> Triple Whale publishes no prices on its [pricing page](https://www.triplewhale.com/pricing). About $219/month for the paid Foundation plan under $250K yearly revenue is from [a third-party pricing snapshot](https://venon.io/blog/triple-whale-pricing) (July 2026, citing Triple Whale's Shopify listing), checked Dec 2026; ask Triple Whale for a current quote. A hosted OpenMargin Cloud starts at $19/month ([Founding member](https://buy.polar.sh/polar_cl_uMpXJ9VDrkPUrjHrtXHNPGO3Sm9zvL562GZ8q4UhAdG)); self-hosting stays free with every feature.  
 <sup>2</sup> Per Triple Whale's [pricing page](https://www.triplewhale.com/pricing) (checked 4 Dec 2026): paid plans are 12-month subscriptions, billed monthly or yearly. The free plan has no commitment.  
 <sup>3</sup> Triple Whale's [pricing page](https://www.triplewhale.com/pricing) (checked 4 Dec 2026): "All prices are based on a combination of your brand's annual GMV and the package you choose."  
 <sup>4</sup> OpenMargin only calls the Shopify and Meta APIs you connect, the ECB's public rate file when currencies differ, and an AI endpoint only if you set one. Triple Whale is a hosted service; its [pricing page](https://www.triplewhale.com/pricing) lists no self-hosted option (checked 4 Dec 2026).  
@@ -328,7 +328,7 @@ Net revenue minus product cost, shipping, payment fees, ad spend and fixed costs
 Yes. Both are total store revenue divided by total ad spend. [ROAS vs MER explained](https://insipid5.github.io/openmargin/blended-roas-vs-mer/).
 
 **Is it free?**
-Self-hosting is free under AGPL-3.0, with every feature. Hosted Cloud: coming soon. Self-host free today.
+Self-hosting is free under AGPL-3.0, with every feature. Hosted Cloud: your own private instance in the EU from $19/month ([Founding member](https://buy.polar.sh/polar_cl_uMpXJ9VDrkPUrjHrtXHNPGO3Sm9zvL562GZ8q4UhAdG)) or $49/month ([Growth](https://buy.polar.sh/polar_cl_G1EVPt2lf20dbMqmrZGNqnATB4k0xUPrpO7Iy2eOiAl)); yearly saves two months. Self-host free today.
 
 **Which ad platforms does it support?**
 Meta is synced. Google Ads spend per campaign arrives daily from a script you paste into your Google Ads account, with no developer token or approval; TikTok, Microsoft (Bing) and Pinterest spend comes from their report files, recognised on import; any channel can be typed in. Both are beta: not yet run in a live ad account. See [docs/google-tiktok.md](docs/google-tiktok.md).
@@ -365,6 +365,6 @@ OpenMargin is new (0.5.0). Know its limits before you rely on it:
 
 ## License
 
-OpenMargin is open source under the [AGPL-3.0 licence](LICENSE), with every feature in the self-hosted app. Hosted Cloud: coming soon. Self-host free today.
+OpenMargin is open source under the [AGPL-3.0 licence](LICENSE), with every feature in the self-hosted app. Hosted Cloud: your own private instance in the EU from $19/month ([Founding member](https://buy.polar.sh/polar_cl_uMpXJ9VDrkPUrjHrtXHNPGO3Sm9zvL562GZ8q4UhAdG)) or $49/month ([Growth](https://buy.polar.sh/polar_cl_G1EVPt2lf20dbMqmrZGNqnATB4k0xUPrpO7Iy2eOiAl)); yearly saves two months. Self-host free today.
 
 OpenMargin is not affiliated with, endorsed by or sponsored by Triple Whale Inc., Shopify Inc. or Meta Platforms, Inc. Triple Whale, Shopify and Meta are trademarks of their owners.
