@@ -23,7 +23,7 @@ OpenMargin is a free, open-source profit dashboard for Shopify stores that run M
 - Ad spend from any channel: daily spend for Google, TikTok, Microsoft (Bing), Pinterest or other channels, typed in or imported from CSV, counted in ad spend, MER, CAC and net profit. Limit: typed in or imported; there is no Google or TikTok connector yet
 - Dated COGS ledger: a unit cost per variant with the date it applies from, imported and exported as CSV; each order uses the cost valid on its order day
 - Why profit changed: the change in net profit against the previous period split into orders, revenue per order, refunds, COGS, shipping, fees, ad spend and fixed costs, with an optional plain-language summary from a local Ollama model or an OpenAI- or Anthropic-compatible endpoint (off by default)
-- Read-only API and MCP server: hashed, revocable tokens for JSON endpoints, a CSV link for Google Sheets, and an MCP server over HTTP and stdio with five tools
+- Read-only API and MCP server: hashed, revocable tokens for JSON endpoints, a CSV link for Google Sheets, and an MCP server over HTTP and stdio with eight tools
 - Three themes, light and dark: Till (thermal receipts on Klein blue, the default), Halo (glass and a profit ring) and Meter (an aluminium instrument), each in light and dark
 - Customer cohorts: revenue per customer 30, 60 and 90 days after the first order, by first-order month, with repeat rate and CAC per month
 - Cost rules you set once: a payment fee per gateway, a carrier cost per shipping method, a fulfilment cost per order and monthly fixed costs. Limit: fees and shipping costs are rules you type in, not read from Shopify
@@ -51,6 +51,14 @@ git clone https://github.com/Insipid5/openmargin.git && cd openmargin
 npm install
 npm run demo
 ```
+
+## Compared with Triple Whale
+
+Checked 4 Dec 2026 against Triple Whale's pricing page, integrations page and help center; full table with a source per line: https://insipid5.github.io/openmargin/openmargin-vs-triple-whale/
+
+- OpenMargin ahead (8): free to self-host vs paid plans from about $219/month (third-party snapshot); no contract vs 12-month subscriptions; price not tied to revenue vs set by annual GMV; open source (AGPL-3.0) vs closed; runs on your own server with no telemetry vs hosted only; raw data in your own Postgres vs a warehouse-sync add-on; daily profit report also in Discord and Telegram (not in Triple Whale's listed report destinations); AI summary can run on a local Ollama model vs hosted only.
+- Even (9): true profit after every cost; profit by product; MER and CAC; customer cohorts and LTV; daily report by email or Slack; read-only API and Google Sheets export; read-only MCP server for AI agents (Triple Whale: on paid plans); several stores; team logins with roles.
+- Triple Whale ahead (6): 16 synced ad platforms vs Meta plus typed-in or CSV spend; a mature pixel vs OpenMargin's new one (verified live on one development store, order matching not yet verified live); profit per campaign from that pixel; creative analytics; the Moby AI analyst that chats and takes actions; iOS and Android apps.
 
 ## Pages
 
