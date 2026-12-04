@@ -1,0 +1,210 @@
+{
+ "source": "introspection of https://backboard.railway.com/graphql/v2 (unauthenticated), 2026-12-03 23:2x UTC; extract of the fields cloud-control uses",
+ "query": {
+  "deploymentTriggers": {
+   "args": {
+    "after": "String",
+    "before": "String",
+    "environmentId": "String!",
+    "first": "Int",
+    "last": "Int",
+    "projectId": "String!",
+    "serviceId": "String!"
+   },
+   "returns": "QueryDeploymentTriggersConnection!"
+  },
+  "domains": {
+   "args": {
+    "environmentId": "String!",
+    "projectId": "String!",
+    "serviceId": "String!"
+   },
+   "returns": "AllDomains!"
+  },
+  "project": {
+   "args": {
+    "id": "String!"
+   },
+   "returns": "Project!"
+  },
+  "projectToken": {
+   "args": {},
+   "returns": "ProjectToken!"
+  },
+  "variables": {
+   "args": {
+    "environmentId": "String!",
+    "projectId": "String!",
+    "serviceId": "String",
+    "unrendered": "Boolean"
+   },
+   "returns": "EnvironmentVariables!"
+  }
+ },
+ "mutation": {
+  "deploymentTriggerCreate": {
+   "args": {
+    "input": "DeploymentTriggerCreateInput!"
+   },
+   "returns": "DeploymentTrigger!"
+  },
+  "deploymentTriggerUpdate": {
+   "args": {
+    "id": "String!",
+    "input": "DeploymentTriggerUpdateInput!"
+   },
+   "returns": "DeploymentTrigger!"
+  },
+  "serviceConnect": {
+   "args": {
+    "id": "String!",
+    "input": "ServiceConnectInput!"
+   },
+   "returns": "Service!"
+  },
+  "serviceCreate": {
+   "args": {
+    "input": "ServiceCreateInput!"
+   },
+   "returns": "Service!"
+  },
+  "serviceDelete": {
+   "args": {
+    "environmentId": "String",
+    "id": "String!"
+   },
+   "returns": "Boolean!"
+  },
+  "serviceDomainCreate": {
+   "args": {
+    "input": "ServiceDomainCreateInput!"
+   },
+   "returns": "ServiceDomain!"
+  },
+  "serviceInstanceDeployV2": {
+   "args": {
+    "commitSha": "String",
+    "environmentId": "String!",
+    "serviceId": "String!"
+   },
+   "returns": "String!"
+  },
+  "serviceInstanceUpdate": {
+   "args": {
+    "environmentId": "String",
+    "input": "ServiceInstanceUpdateInput!",
+    "serviceId": "String!"
+   },
+   "returns": "Boolean!"
+  },
+  "variableCollectionUpsert": {
+   "args": {
+    "input": "VariableCollectionUpsertInput!"
+   },
+   "returns": "Boolean!"
+  },
+  "volumeCreate": {
+   "args": {
+    "input": "VolumeCreateInput!"
+   },
+   "returns": "Volume!"
+  },
+  "volumeDelete": {
+   "args": {
+    "volumeId": "String!"
+   },
+   "returns": "Boolean!"
+  }
+ },
+ "inputs": {
+  "ServiceCreateInput": {
+   "branch": "String",
+   "environmentId": "String",
+   "icon": "String",
+   "kind": "ServiceKind",
+   "name": "String",
+   "projectId": "String!",
+   "registryCredentials": "RegistryCredentialsInput",
+   "source": "ServiceSourceInput",
+   "templateId": "String",
+   "templateServiceId": "String",
+   "variables": "EnvironmentVariables"
+  },
+  "ServiceConnectInput": {
+   "branch": "String",
+   "image": "String",
+   "repo": "String"
+  },
+  "ServiceInstanceUpdateInput": {
+   "autoInstrumentationEnabled": "Boolean",
+   "buildCommand": "String",
+   "builder": "Builder",
+   "cronSchedule": "String",
+   "dockerfilePath": "String",
+   "drainingSeconds": "Int",
+   "healthcheckCommand": "String",
+   "healthcheckPath": "String",
+   "healthcheckTimeout": "Int",
+   "healthcheckType": "HealthcheckType",
+   "hideUnhealthyReplicas": "Boolean",
+   "ipv6EgressEnabled": "Boolean",
+   "multiRegionConfig": "JSON",
+   "nixpacksPlan": "JSON",
+   "numReplicas": "Int",
+   "overlapSeconds": "Int",
+   "preDeployCommand": "[String!]",
+   "preDeployTimeoutSeconds": "Int",
+   "railwayConfigFile": "String",
+   "region": "String",
+   "registryCredentials": "RegistryCredentialsInput",
+   "restartPolicyMaxRetries": "Int",
+   "restartPolicyType": "RestartPolicyType",
+   "rootDirectory": "String",
+   "sleepApplication": "Boolean",
+   "source": "ServiceSourceInput",
+   "startCommand": "String",
+   "tracingEnabled": "Boolean",
+   "watchPatterns": "[String!]"
+  },
+  "ServiceSourceInput": {
+   "image": "String",
+   "repo": "String"
+  },
+  "VolumeCreateInput": {
+   "environmentId": "String",
+   "mountPath": "String!",
+   "projectId": "String!",
+   "region": "String",
+   "serviceId": "String"
+  },
+  "VariableCollectionUpsertInput": {
+   "environmentId": "String!",
+   "projectId": "String!",
+   "replace": "Boolean",
+   "serviceId": "String",
+   "skipDeploys": "Boolean",
+   "variables": "EnvironmentVariables!"
+  },
+  "ServiceDomainCreateInput": {
+   "environmentId": "String!",
+   "serviceId": "String!",
+   "targetPort": "Int"
+  },
+  "DeploymentTriggerCreateInput": {
+   "branch": "String!",
+   "checkSuites": "Boolean",
+   "environmentId": "String!",
+   "projectId": "String!",
+   "provider": "String!",
+   "repository": "String!",
+   "rootDirectory": "String",
+   "serviceId": "String!"
+  },
+  "DeploymentTriggerUpdateInput": {
+   "branch": "String",
+   "checkSuites": "Boolean",
+   "repository": "String",
+   "rootDirectory": "String"
+  }
+ }
+}

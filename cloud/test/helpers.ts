@@ -51,7 +51,12 @@ export function signedRequest(body: string, opts: { id?: string; secret?: string
  */
 export class FakeRailway {
   calls: { op: string; variables: Record<string, unknown>; headers: Record<string, string> }[] = [];
-  services = new Map<string, { name: string; variables: Record<string, string>; source?: unknown }>();
+  services = new Map<string, { name: string; variables: Record<string, string>; source?: unknown; branch?: string }>();
+  triggers = new Map<string, { id: string; branch: string; repository: string }>();
+  /** Like production: a project token (Project-Access-Token) is refused for serviceConnect, which is not environment-scoped. */
+  projectTokenRefusesServiceConnect = true;
+  /** When true, the rendered variables query fails (only unrendered works). */
+  renderFails = false;
   volumes = new Map<string, string>();
   domains = new Map<string, { id: string; domain: string }>();
   failNext = new Map<string, number>();
@@ -67,7 +72,7 @@ export class FakeRailway {
       this.failNext.set(op, fails - 1);
       return { status: 429, headers: new Headers({ "retry-after": "0" }), text: "" };
     }
-    const data = this.answer(op, variables);
+    const data = op === "serviceConnect" && headers["project-access-token"] && this.projectTokenRefusesServiceConnect ? new Error("Not Authorized") : this.answer(op, variables);
     if (data instanceof Error) return { status: 200, headers: new Headers(), text: JSON.stringify({ data: null, errors: [{ message: data.message, extensions: { code: "INTERNAL_SERVER_ERROR", traceId: "1" } }] }) };
     return { status: 200, headers: new Headers(), text: JSON.stringify({ data }) };
   };
@@ -90,8 +95,25 @@ export class FakeRailway {
         this.services.set(id, { name: String(input.name), variables: vars });
         return { serviceCreate: { id } };
       }
-      case "serviceInstanceUpdate":
+      case "serviceInstanceUpdate": {
+        if (input.source) {
+          const s = this.services.get(String(v.serviceId));
+          if (!s) return new Error("Service not found");
+          s.source = input.source;
+        }
         return { serviceInstanceUpdate: true };
+      }
+      case "deploymentTriggers": {
+        const t = this.triggers.get(String(v.serviceId));
+        return { deploymentTriggers: { edges: t ? [{ node: t }] : [] } };
+      }
+      case "deploymentTriggerCreate": {
+        const t = { id: `trg-${++this.n}`, branch: String(input.branch), repository: String(input.repository) };
+        this.triggers.set(String(input.serviceId), t);
+        const s = this.services.get(String(input.serviceId));
+        if (s) s.branch = t.branch;
+        return { deploymentTriggerCreate: { id: t.id } };
+      }
       case "serviceConnect": {
         const s = this.services.get(String(v.id));
         if (!s) return new Error("Service not found");
@@ -119,6 +141,7 @@ export class FakeRailway {
         return { variableCollectionUpsert: true };
       }
       case "variables": {
+        if (this.renderFails && !v.unrendered) return new Error("Failed to render variables");
         const s = this.services.get(String(v.serviceId));
         return s ? { variables: s.variables } : new Error("Service not found");
       }

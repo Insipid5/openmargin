@@ -1,0 +1,591 @@
+{
+ "note": "Recorded request/response shapes of every Railway call cloud-control makes with a project token (ids from openmargin-cloud production). Checked against railway-schema.json by test/railway.test.ts.",
+ "calls": [
+  {
+   "method": "target",
+   "args": [],
+   "requests": [
+    {
+     "headers": {
+      "content-type": "application/json",
+      "project-access-token": "<project token>"
+     },
+     "body": {
+      "query": "query projectToken { projectToken { projectId environmentId } }",
+      "variables": {},
+      "operationName": "projectToken"
+     }
+    }
+   ],
+   "responses": [
+    {
+     "status": 200,
+     "body": {
+      "data": {
+       "projectToken": {
+        "projectId": "37776788-d704-4c89-821d-9cad0184c72d",
+        "environmentId": "296328bb-7597-44a9-a6ba-b9c10bf7bb2f"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "method": "findServiceByName",
+   "args": [
+    "om-jarshgyv-db"
+   ],
+   "requests": [
+    {
+     "headers": {
+      "content-type": "application/json",
+      "project-access-token": "<project token>"
+     },
+     "body": {
+      "query": "query projectServices($id: String!) { project(id: $id) { services { edges { node { id name } } } } }",
+      "variables": {
+       "id": "37776788-d704-4c89-821d-9cad0184c72d"
+      },
+      "operationName": "projectServices"
+     }
+    }
+   ],
+   "responses": [
+    {
+     "status": 200,
+     "body": {
+      "data": {
+       "project": {
+        "services": {
+         "edges": [
+          {
+           "node": {
+            "id": "d8b28ae3-23a8-4fbd-9fd8-4444f0f9b28f",
+            "name": "om-jarshgyv-db"
+           }
+          }
+         ]
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "method": "createService",
+   "args": [
+    "om-jarshgyv",
+    {
+     "NODE_ENV": "production"
+    }
+   ],
+   "requests": [
+    {
+     "headers": {
+      "content-type": "application/json",
+      "project-access-token": "<project token>"
+     },
+     "body": {
+      "query": "mutation serviceCreate($input: ServiceCreateInput!) { serviceCreate(input: $input) { id } }",
+      "variables": {
+       "input": {
+        "projectId": "37776788-d704-4c89-821d-9cad0184c72d",
+        "environmentId": "296328bb-7597-44a9-a6ba-b9c10bf7bb2f",
+        "name": "om-jarshgyv",
+        "variables": {
+         "NODE_ENV": "production"
+        }
+       }
+      },
+      "operationName": "serviceCreate"
+     }
+    }
+   ],
+   "responses": [
+    {
+     "status": 200,
+     "body": {
+      "data": {
+       "serviceCreate": {
+        "id": "svc-new"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "method": "updateInstance",
+   "args": [
+    "d8b28ae3-23a8-4fbd-9fd8-4444f0f9b28f",
+    {
+     "multiRegionConfig": {
+      "europe-west4-drams3a": {
+       "numReplicas": 1
+      }
+     }
+    }
+   ],
+   "requests": [
+    {
+     "headers": {
+      "content-type": "application/json",
+      "project-access-token": "<project token>"
+     },
+     "body": {
+      "query": "mutation serviceInstanceUpdate($serviceId: String!, $environmentId: String, $input: ServiceInstanceUpdateInput!) { serviceInstanceUpdate(serviceId: $serviceId, environmentId: $environmentId, input: $input) }",
+      "variables": {
+       "serviceId": "d8b28ae3-23a8-4fbd-9fd8-4444f0f9b28f",
+       "environmentId": "296328bb-7597-44a9-a6ba-b9c10bf7bb2f",
+       "input": {
+        "multiRegionConfig": {
+         "europe-west4-drams3a": {
+          "numReplicas": 1
+         }
+        }
+       }
+      },
+      "operationName": "serviceInstanceUpdate"
+     }
+    }
+   ],
+   "responses": [
+    {
+     "status": 200,
+     "body": {
+      "data": {
+       "serviceInstanceUpdate": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "method": "createVolume",
+   "args": [
+    "d8b28ae3-23a8-4fbd-9fd8-4444f0f9b28f",
+    "/var/lib/postgresql/data",
+    "europe-west4-drams3a"
+   ],
+   "requests": [
+    {
+     "headers": {
+      "content-type": "application/json",
+      "project-access-token": "<project token>"
+     },
+     "body": {
+      "query": "mutation volumeCreate($input: VolumeCreateInput!) { volumeCreate(input: $input) { id } }",
+      "variables": {
+       "input": {
+        "projectId": "37776788-d704-4c89-821d-9cad0184c72d",
+        "environmentId": "296328bb-7597-44a9-a6ba-b9c10bf7bb2f",
+        "serviceId": "d8b28ae3-23a8-4fbd-9fd8-4444f0f9b28f",
+        "mountPath": "/var/lib/postgresql/data",
+        "region": "europe-west4-drams3a"
+       }
+      },
+      "operationName": "volumeCreate"
+     }
+    }
+   ],
+   "responses": [
+    {
+     "status": 200,
+     "body": {
+      "data": {
+       "volumeCreate": {
+        "id": "ed3efa49-f3b9-4c72-9e05-cc11de60a6a0"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "method": "getVariables",
+   "args": [
+    "d8b28ae3-23a8-4fbd-9fd8-4444f0f9b28f"
+   ],
+   "requests": [
+    {
+     "headers": {
+      "content-type": "application/json",
+      "project-access-token": "<project token>"
+     },
+     "body": {
+      "query": "query variables($projectId: String!, $environmentId: String!, $serviceId: String, $unrendered: Boolean) { variables(projectId: $projectId, environmentId: $environmentId, serviceId: $serviceId, unrendered: $unrendered) }",
+      "variables": {
+       "projectId": "37776788-d704-4c89-821d-9cad0184c72d",
+       "environmentId": "296328bb-7597-44a9-a6ba-b9c10bf7bb2f",
+       "serviceId": "d8b28ae3-23a8-4fbd-9fd8-4444f0f9b28f",
+       "unrendered": false
+      },
+      "operationName": "variables"
+     }
+    }
+   ],
+   "responses": [
+    {
+     "status": 200,
+     "body": {
+      "data": {
+       "variables": {
+        "POSTGRES_PASSWORD": "<redacted-in-fixture>"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "method": "upsertVariables",
+   "args": [
+    "d8b28ae3-23a8-4fbd-9fd8-4444f0f9b28f",
+    {
+     "POSTGRES_PASSWORD": "<generated>"
+    },
+    true
+   ],
+   "requests": [
+    {
+     "headers": {
+      "content-type": "application/json",
+      "project-access-token": "<project token>"
+     },
+     "body": {
+      "query": "mutation variableCollectionUpsert($input: VariableCollectionUpsertInput!) { variableCollectionUpsert(input: $input) }",
+      "variables": {
+       "input": {
+        "projectId": "37776788-d704-4c89-821d-9cad0184c72d",
+        "environmentId": "296328bb-7597-44a9-a6ba-b9c10bf7bb2f",
+        "serviceId": "d8b28ae3-23a8-4fbd-9fd8-4444f0f9b28f",
+        "variables": {
+         "POSTGRES_PASSWORD": "<generated>"
+        },
+        "skipDeploys": true
+       }
+      },
+      "operationName": "variableCollectionUpsert"
+     }
+    }
+   ],
+   "responses": [
+    {
+     "status": 200,
+     "body": {
+      "data": {
+       "variableCollectionUpsert": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "method": "connectService",
+   "args": [
+    "d8b28ae3-23a8-4fbd-9fd8-4444f0f9b28f",
+    {
+     "image": "ghcr.io/railwayapp-templates/postgres-ssl:18"
+    }
+   ],
+   "requests": [
+    {
+     "headers": {
+      "content-type": "application/json",
+      "project-access-token": "<project token>"
+     },
+     "body": {
+      "query": "mutation serviceInstanceUpdate($serviceId: String!, $environmentId: String, $input: ServiceInstanceUpdateInput!) { serviceInstanceUpdate(serviceId: $serviceId, environmentId: $environmentId, input: $input) }",
+      "variables": {
+       "serviceId": "d8b28ae3-23a8-4fbd-9fd8-4444f0f9b28f",
+       "environmentId": "296328bb-7597-44a9-a6ba-b9c10bf7bb2f",
+       "input": {
+        "source": {
+         "image": "ghcr.io/railwayapp-templates/postgres-ssl:18"
+        }
+       }
+      },
+      "operationName": "serviceInstanceUpdate"
+     }
+    }
+   ],
+   "responses": [
+    {
+     "status": 200,
+     "body": {
+      "data": {
+       "serviceInstanceUpdate": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "method": "connectService",
+   "args": [
+    "svc-app",
+    {
+     "repo": "Insipid5/openmargin",
+     "branch": "main"
+    }
+   ],
+   "requests": [
+    {
+     "headers": {
+      "content-type": "application/json",
+      "project-access-token": "<project token>"
+     },
+     "body": {
+      "query": "mutation serviceInstanceUpdate($serviceId: String!, $environmentId: String, $input: ServiceInstanceUpdateInput!) { serviceInstanceUpdate(serviceId: $serviceId, environmentId: $environmentId, input: $input) }",
+      "variables": {
+       "serviceId": "svc-app",
+       "environmentId": "296328bb-7597-44a9-a6ba-b9c10bf7bb2f",
+       "input": {
+        "source": {
+         "repo": "Insipid5/openmargin"
+        }
+       }
+      },
+      "operationName": "serviceInstanceUpdate"
+     }
+    },
+    {
+     "headers": {
+      "content-type": "application/json",
+      "project-access-token": "<project token>"
+     },
+     "body": {
+      "query": "query deploymentTriggers($projectId: String!, $environmentId: String!, $serviceId: String!) { deploymentTriggers(projectId: $projectId, environmentId: $environmentId, serviceId: $serviceId, first: 10) { edges { node { id branch repository } } } }",
+      "variables": {
+       "projectId": "37776788-d704-4c89-821d-9cad0184c72d",
+       "environmentId": "296328bb-7597-44a9-a6ba-b9c10bf7bb2f",
+       "serviceId": "svc-app"
+      },
+      "operationName": "deploymentTriggers"
+     }
+    },
+    {
+     "headers": {
+      "content-type": "application/json",
+      "project-access-token": "<project token>"
+     },
+     "body": {
+      "query": "mutation deploymentTriggerCreate($input: DeploymentTriggerCreateInput!) { deploymentTriggerCreate(input: $input) { id } }",
+      "variables": {
+       "input": {
+        "projectId": "37776788-d704-4c89-821d-9cad0184c72d",
+        "environmentId": "296328bb-7597-44a9-a6ba-b9c10bf7bb2f",
+        "serviceId": "svc-app",
+        "provider": "github",
+        "repository": "Insipid5/openmargin",
+        "branch": "main"
+       }
+      },
+      "operationName": "deploymentTriggerCreate"
+     }
+    }
+   ],
+   "responses": [
+    {
+     "status": 200,
+     "body": {
+      "data": {
+       "serviceInstanceUpdate": true
+      }
+     }
+    },
+    {
+     "status": 200,
+     "body": {
+      "data": {
+       "deploymentTriggers": {
+        "edges": []
+       }
+      }
+     }
+    },
+    {
+     "status": 200,
+     "body": {
+      "data": {
+       "deploymentTriggerCreate": {
+        "id": "trg-1"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "method": "deploy",
+   "args": [
+    "d8b28ae3-23a8-4fbd-9fd8-4444f0f9b28f"
+   ],
+   "requests": [
+    {
+     "headers": {
+      "content-type": "application/json",
+      "project-access-token": "<project token>"
+     },
+     "body": {
+      "query": "mutation serviceInstanceDeployV2($serviceId: String!, $environmentId: String!) { serviceInstanceDeployV2(serviceId: $serviceId, environmentId: $environmentId) }",
+      "variables": {
+       "serviceId": "d8b28ae3-23a8-4fbd-9fd8-4444f0f9b28f",
+       "environmentId": "296328bb-7597-44a9-a6ba-b9c10bf7bb2f"
+      },
+      "operationName": "serviceInstanceDeployV2"
+     }
+    }
+   ],
+   "responses": [
+    {
+     "status": 200,
+     "body": {
+      "data": {
+       "serviceInstanceDeployV2": "dep-1"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "method": "serviceDomains",
+   "args": [
+    "svc-app"
+   ],
+   "requests": [
+    {
+     "headers": {
+      "content-type": "application/json",
+      "project-access-token": "<project token>"
+     },
+     "body": {
+      "query": "query domains($projectId: String!, $environmentId: String!, $serviceId: String!) { domains(projectId: $projectId, environmentId: $environmentId, serviceId: $serviceId) { serviceDomains { id domain } } }",
+      "variables": {
+       "projectId": "37776788-d704-4c89-821d-9cad0184c72d",
+       "environmentId": "296328bb-7597-44a9-a6ba-b9c10bf7bb2f",
+       "serviceId": "svc-app"
+      },
+      "operationName": "domains"
+     }
+    }
+   ],
+   "responses": [
+    {
+     "status": 200,
+     "body": {
+      "data": {
+       "domains": {
+        "serviceDomains": []
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "method": "createDomain",
+   "args": [
+    "svc-app",
+    8080
+   ],
+   "requests": [
+    {
+     "headers": {
+      "content-type": "application/json",
+      "project-access-token": "<project token>"
+     },
+     "body": {
+      "query": "mutation serviceDomainCreate($input: ServiceDomainCreateInput!) { serviceDomainCreate(input: $input) { id domain } }",
+      "variables": {
+       "input": {
+        "serviceId": "svc-app",
+        "environmentId": "296328bb-7597-44a9-a6ba-b9c10bf7bb2f",
+        "targetPort": 8080
+       }
+      },
+      "operationName": "serviceDomainCreate"
+     }
+    }
+   ],
+   "responses": [
+    {
+     "status": 200,
+     "body": {
+      "data": {
+       "serviceDomainCreate": {
+        "id": "dom-1",
+        "domain": "om-jarshgyv-production.up.railway.app"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "method": "deleteService",
+   "args": [
+    "svc-app"
+   ],
+   "requests": [
+    {
+     "headers": {
+      "content-type": "application/json",
+      "project-access-token": "<project token>"
+     },
+     "body": {
+      "query": "mutation serviceDelete($id: String!, $environmentId: String) { serviceDelete(id: $id, environmentId: $environmentId) }",
+      "variables": {
+       "id": "svc-app",
+       "environmentId": "296328bb-7597-44a9-a6ba-b9c10bf7bb2f"
+      },
+      "operationName": "serviceDelete"
+     }
+    }
+   ],
+   "responses": [
+    {
+     "status": 200,
+     "body": {
+      "data": {
+       "serviceDelete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "method": "deleteVolume",
+   "args": [
+    "ed3efa49-f3b9-4c72-9e05-cc11de60a6a0"
+   ],
+   "requests": [
+    {
+     "headers": {
+      "content-type": "application/json",
+      "project-access-token": "<project token>"
+     },
+     "body": {
+      "query": "mutation volumeDelete($volumeId: String!) { volumeDelete(volumeId: $volumeId) }",
+      "variables": {
+       "volumeId": "ed3efa49-f3b9-4c72-9e05-cc11de60a6a0"
+      },
+      "operationName": "volumeDelete"
+     }
+    }
+   ],
+   "responses": [
+    {
+     "status": 200,
+     "body": {
+      "data": {
+       "volumeDelete": true
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

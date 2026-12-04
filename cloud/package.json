@@ -11,7 +11,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsc -p tsconfig.json && node --test dist/test/webhook.test.js dist/test/lifecycle.test.js dist/test/platform.test.js dist/test/store.test.js dist/test/mail.test.js",
+    "test": "tsc -p tsconfig.json && node --test dist/test/webhook.test.js dist/test/lifecycle.test.js dist/test/platform.test.js dist/test/store.test.js dist/test/mail.test.js dist/test/railway.test.js",
     "start": "node dist/src/server.js",
     "dry-run": "tsc -p tsconfig.json && DRY_RUN=true node dist/src/server.js"
   },
