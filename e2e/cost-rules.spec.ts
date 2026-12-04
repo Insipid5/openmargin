@@ -117,7 +117,8 @@ test.describe("on a password-protected install", () => {
     await signIn(page);
     await page.goto("/costs");
     const shippingRows = page.locator('[data-rule-kind="shipping"] tbody tr');
-    const before = await shippingRows.count();
+    const imported = page.locator('[data-rule-kind="shipping"] tbody tr', { hasText: "E2E Post AU" });
+    const others = (await shippingRows.count()) - (await imported.count());
 
     const rates = "name,countries,methods,min_kg,max_kg,fixed,per_kg\nE2E Post AU,AU,DHL,0,2,21.40,0\nE2E Post AU,AU,DHL,2,10,21.40,3.10\n";
     for (let i = 0; i < 2; i++) {
@@ -125,7 +126,8 @@ test.describe("on a password-protected install", () => {
       await page.getByRole("button", { name: "Import rates" }).click();
       await expect(page.getByText(/Imported 2 shipping rates/)).toBeVisible();
       await page.reload();
-      await expect(shippingRows).toHaveCount(before + 2);
+      await expect(imported).toHaveCount(2);
+      await expect(shippingRows).toHaveCount(others + 2);
     }
     // The export reads back in the same format.
     const exported = await page.request.get("/api/export/cost-rules");

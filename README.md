@@ -285,7 +285,7 @@ OpenMargin is new (0.4.0). Know its limits before you rely on it:
 - **The Docker image runs on Railway** (the live demo is deployed from this repository's Dockerfile). Docker Compose was run once in review: the image built, the app and Postgres started, and sign-in and every setup page worked.
 - **The digest channels and summary models have not been tested with real accounts.** Slack, Discord, Telegram, SMTP, Resend, Brevo, Ollama and the OpenAI- and Anthropic-compatible endpoints are built from their documentation and tested against recorded responses; a smoke test reached the real Slack and Telegram APIs only with placeholder credentials.
 - **The pixel was verified live on a development store; order matching was not.** On 3 Dec 2026 page views, product views and add-to-cart events arrived within seconds from a Shopify development store; matching checkout_completed events to orders has not been verified live yet. It is built from Shopify's Web Pixels documentation, with unit tests for every model and the ingest checks. Attribution only covers visitors who allow analytics and marketing cookies; the rest are shown as not matched. The Ads page's campaign profit is still a proportional estimate; Attribution gives the pixel's view.
-- Built with AI coding tools; every change is covered by the test suite (<!-- forge:test-counts:start -->327 unit and 263 end-to-end tests in the app, 53 in cloud control<!-- forge:test-counts:end -->, counted by `scripts/test-counts.mjs`).
+- Built with AI coding tools; every change is covered by the test suite (<!-- forge:test-counts:start -->355 unit and 273 end-to-end tests in the app, 53 in cloud control<!-- forge:test-counts:end -->, counted by `scripts/test-counts.mjs`).
 
 ## Community
 
