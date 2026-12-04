@@ -172,3 +172,18 @@ test("errors carry Railway's code and trace id in the message, and logs put the 
   assert.equal(log.lines[0]?.msg, "provision job failed (attempt 1), will retry at x: serviceInstanceDeployV2: Not Authorized [code=INTERNAL_SERVER_ERROR trace=777 HTTP 200]");
   assert.equal(log.lines[1]?.msg, "owner alert: postgres://[redacted]@h/db down");
 });
+
+test("an account token wins over a project token when both are set (it can attach the GitHub repo)", async () => {
+  const seen: Record<string, string>[] = [];
+  const t: Transport = async (_body, headers) => {
+    seen.push(headers as Record<string, string>);
+    return { status: 200, headers: new Headers(), text: JSON.stringify({ data: { serviceInstanceDeployV2: "d" } }) };
+  };
+  const both = new RailwayClient({ projectToken: "pt", apiToken: "acct", projectId: "p", environmentId: "e", transport: t, log: memoryLogger(), sleep: async () => {} });
+  await both.deploy("s");
+  assert.equal(seen[0]!.authorization, "Bearer acct");
+  assert.equal(seen[0]!["project-access-token"], undefined);
+  const onlyProject = new RailwayClient({ projectToken: "pt", projectId: "p", environmentId: "e", transport: t, log: memoryLogger(), sleep: async () => {} });
+  await onlyProject.deploy("s");
+  assert.equal(seen[1]!["project-access-token"], "pt");
+});

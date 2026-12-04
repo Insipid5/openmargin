@@ -142,7 +142,7 @@ export function loadConfig(e: Record<string, string | undefined> = process.env):
   const apiToken = e.RAILWAY_API_TOKEN || undefined;
   if (!dryRun && !projectToken && !apiToken) problems.push("RAILWAY_PROJECT_TOKEN (preferred) or RAILWAY_API_TOKEN must be set");
   if ((e.RESEND_API_KEY || e.BREVO_API_KEY) && !e.MAIL_FROM) problems.push("MAIL_FROM must be set (a verified sender) when RESEND_API_KEY or BREVO_API_KEY is set");
-  if (!dryRun && apiToken && !projectToken && (!e.RAILWAY_TARGET_PROJECT_ID || !e.RAILWAY_TARGET_ENVIRONMENT_ID)) {
+  if (!dryRun && apiToken && !projectToken && (!(e.RAILWAY_TARGET_PROJECT_ID || e.RAILWAY_PROJECT_ID) || !(e.RAILWAY_TARGET_ENVIRONMENT_ID || e.RAILWAY_ENVIRONMENT_ID))) {
     problems.push("With RAILWAY_API_TOKEN, set RAILWAY_TARGET_PROJECT_ID and RAILWAY_TARGET_ENVIRONMENT_ID");
   }
 
@@ -182,8 +182,9 @@ export function loadConfig(e: Record<string, string | undefined> = process.env):
       endpoint: e.RAILWAY_API_URL || "https://backboard.railway.com/graphql/v2",
       projectToken,
       apiToken,
-      projectId: e.RAILWAY_TARGET_PROJECT_ID || undefined,
-      environmentId: e.RAILWAY_TARGET_ENVIRONMENT_ID || undefined,
+      // Default to the project/environment cloud control itself runs in (Railway sets these on every service).
+      projectId: e.RAILWAY_TARGET_PROJECT_ID || e.RAILWAY_PROJECT_ID || undefined,
+      environmentId: e.RAILWAY_TARGET_ENVIRONMENT_ID || e.RAILWAY_ENVIRONMENT_ID || undefined,
       region: e.RAILWAY_REGION || "europe-west4-drams3a",
       repo: e.APP_REPO || "Insipid5/openmargin",
       branch: e.APP_BRANCH || "main",
