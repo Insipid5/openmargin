@@ -214,7 +214,19 @@ export const templates = {
     return {
       to: cfg.mail.ownerEmail,
       subject: `[cloud control] ${what}: ${c.slug}`,
-      text: [`Customer: ${c.email} (${c.plan})`, `Status: ${c.status}`, `Error: ${c.lastError ?? "-"}`, `Admin: ${cfg.publicUrl}/admin`].join("\n"),
+      text: [
+        `Customer: ${c.email} (${c.plan})`,
+        `Status: ${c.status}`,
+        `Error: ${c.lastError ?? "-"}`,
+        ...(/deploymentTriggerCreate|serviceConnect/.test(c.lastError ?? "")
+          ? [
+              "Fix: the Railway token may not attach the GitHub repo to a new service. Either connect the repo once on",
+              `service ${c.slug} in the Railway dashboard (Settings > Source > Connect repo, branch main), after which this job`,
+              "finishes by itself, or set RAILWAY_API_TOKEN (an account token) on cloud control so every new customer works.",
+            ]
+          : []),
+        `Admin: ${cfg.publicUrl}/admin`,
+      ].join("\n"),
     };
   },
 };

@@ -92,7 +92,10 @@ export class RailwayClient implements RailwayApi {
   async gql<T>(operation: string, query: string, variables: Record<string, unknown> = {}): Promise<T> {
     const isMutation = query.trimStart().startsWith("mutation");
     const headers: Record<string, string> = { "content-type": "application/json" };
-    if (this.o.projectToken) headers["project-access-token"] = this.o.projectToken;
+    // An account/workspace token wins when both are set: a project token cannot attach a GitHub repo to a new
+    // service (deploymentTriggerCreate: "Bad Access"), an account token whose GitHub app sees the repo can.
+    if (this.o.apiToken && this.o.projectId && this.o.environmentId) headers.authorization = `Bearer ${this.o.apiToken}`;
+    else if (this.o.projectToken) headers["project-access-token"] = this.o.projectToken;
     else if (this.o.apiToken) headers.authorization = `Bearer ${this.o.apiToken}`;
     const body = JSON.stringify({ query, variables, operationName: operation });
     const max = this.o.maxAttempts ?? 5;

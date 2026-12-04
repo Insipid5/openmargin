@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Cloud control: when `RAILWAY_API_TOKEN` (an account token) is set it is used for every Railway call, so new customers' app services get their GitHub source attached (a project token is refused `deploymentTriggerCreate`, verified live). Target project and environment default to cloud control's own. Owner alerts for this failure say how to finish by hand.
+
 ## 0.5.0 (2026-12-04)
 
 One release for five pull requests (#2 to #6): costs as you are billed, a monthly P&L for the accountant, guided setup, the switch kit, Google and TikTok spend (beta), the Today screen, and cloud-control fixes. Upgrading runs two migrations, `0008_cost_rules` then `0009_switch_today`, on Postgres and PGlite alike; nothing is moved or deleted, and monthly fixed costs in Costs & settings keep counting next to the new expenses.
