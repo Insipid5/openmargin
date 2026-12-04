@@ -67,6 +67,13 @@ export interface Job {
   lastError?: string;
 }
 
+/** Read-only job queue numbers for GET /status.json. */
+export interface JobStats {
+  open: number;
+  /** Open jobs that failed at least once and wait for a retry (newest first, at most 20). */
+  retrying: { id: number; kind: JobKind; customerId: string; attempts: number; lastError: string }[];
+}
+
 export interface Store {
   init(): Promise<void>;
   /**
@@ -102,6 +109,7 @@ export interface Store {
    * redeploy, admin retry). Only one cloud-control replica runs, so no live worker holds a lock then.
    */
   wakeJobs(kinds: JobKind[], at: Date, customerId?: string): Promise<number>;
+  jobStats(): Promise<JobStats>;
   close(): Promise<void>;
 }
 
@@ -213,6 +221,15 @@ export class MemoryStore implements Store {
       n++;
     }
     return n;
+  }
+  async jobStats(): Promise<JobStats> {
+    const open = this.jobs.filter((j) => !j.done);
+    const retrying = open
+      .filter((j) => j.lastError)
+      .sort((a, b) => b.id - a.id)
+      .slice(0, 20)
+      .map((j) => ({ id: j.id, kind: j.kind, customerId: j.customerId, attempts: j.attempts, lastError: j.lastError as string }));
+    return { open: open.length, retrying };
   }
   /** Test helper. */
   openJobs() {
@@ -402,6 +419,16 @@ export class PgStore implements Store {
   }
   async rescheduleJob(id: number, at: Date) {
     await this.sql`update jobs set attempts = greatest(attempts - 1, 0), locked_until = null, run_at = ${at} where id = ${id}`;
+  }
+  async jobStats(): Promise<JobStats> {
+    const [c] = await this.sql`select count(*)::int as n from jobs where done_at is null`;
+    const rows = await this.sql`
+      select id, kind, customer_id, attempts, last_error from jobs
+      where done_at is null and last_error is not null order by id desc limit 20`;
+    return {
+      open: Number(c?.n ?? 0),
+      retrying: rows.map((r) => ({ id: Number(r.id), kind: r.kind as JobKind, customerId: String(r.customer_id), attempts: Number(r.attempts), lastError: String(r.last_error) })),
+    };
   }
   async cancelJobs(customerId: string, kinds: JobKind[]) {
     await this.sql`update jobs set done_at = now() where customer_id = ${customerId} and done_at is null and kind in ${this.sql(kinds)}`;

@@ -58,6 +58,8 @@ export interface Config {
   admin: { user: string; password: string };
   /** HMAC key for derived per-customer secrets and CSRF tokens. */
   controlSecret: string;
+  /** Bearer token for the read-only GET /status.json (owner's monitoring). Unset = the endpoint answers 404. */
+  statusToken?: string;
 
   mail: {
     smtpUrl?: string;
@@ -147,6 +149,8 @@ export function loadConfig(e: Record<string, string | undefined> = process.env):
   const secretSource = (e.SECRET_SOURCE ?? "railway").toLowerCase();
   if (secretSource !== "railway" && secretSource !== "local") problems.push('SECRET_SOURCE must be "railway" or "local"');
 
+  if (e.CONTROL_STATUS_TOKEN && e.CONTROL_STATUS_TOKEN.length < 32) problems.push("CONTROL_STATUS_TOKEN must be at least 32 characters when set");
+
   const databaseUrl = e.CONTROL_DATABASE_URL || undefined;
   if (!dryRun && !databaseUrl) problems.push("CONTROL_DATABASE_URL must be set (cloud control's own state)");
 
@@ -197,6 +201,7 @@ export function loadConfig(e: Record<string, string | undefined> = process.env):
     healthTimeoutMs: int(e.HEALTH_TIMEOUT_MINUTES, 30) * 60_000,
     admin: { user: e.CONTROL_ADMIN_USER || "owner", password: need("CONTROL_ADMIN_PASSWORD", 16) },
     controlSecret: need("CONTROL_SECRET", 32),
+    statusToken: e.CONTROL_STATUS_TOKEN || undefined,
     mail: {
       smtpUrl,
       resendApiKey,
