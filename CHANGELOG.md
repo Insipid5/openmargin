@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased: cost rules and the monthly P&L
+## 0.5.0 (2026-12-04)
 
-See docs/cost-rules.md.
+One release for five pull requests (#2 to #6): costs as you are billed, a monthly P&L for the accountant, guided setup, the switch kit, Google and TikTok spend (beta), the Today screen, and cloud-control fixes. Upgrading runs two migrations, `0008_cost_rules` then `0009_switch_today`, on Postgres and PGlite alike; nothing is moved or deleted, and monthly fixed costs in Costs & settings keep counting next to the new expenses.
+
+### Cost rules and the monthly P&L (#5)
+
+See [docs/cost-rules.md](docs/cost-rules.md).
 
 - **Cost rules** (Setup › Cost rules): shipping by ship-to country, weight band and carrier or method (fixed + per kg + per item), packaging per order, pick fee per item, payment fee per gateway (% + fixed; one-click Shopify Payments rates for US, UK, CA and AU from Shopify's pricing pages, checked 4 Dec 2026), sales-channel commission (% of net revenue ex tax + fixed). Start and end dates; deterministic precedence (imported per-order cost › priority › specificity › later start › lower id › simple settings); amounts in integer cents.
 - Every order receipt shows one line per cost with the rule that produced it; Order facts show carrier, country, weight and channel.
@@ -16,14 +20,26 @@ See docs/cost-rules.md.
 - Demo: both stores cost orders with rules (weight bands, a dated rate increase, a TikTok Shop commission, an agency fee, rent and salaries as expenses); Australian orders of the coffee store have no rule on purpose and show on Data health.
 - Migration `0008_cost_rules` adds `cost_rules`, `expenses`, `order_cost_overrides` and four order columns.
 
-## Unreleased: setup, switch kit, Google and TikTok spend, Today
+### Setup, switch kit, Google and TikTok spend, Today (#6)
 
 - **Guided setup** (`/setup`, replaces `/welcome`): six steps (store, Shopify, costs, Meta, pixel, digest) with live checks (credentials work, scopes granted including `read_all_orders`, orders synced, variants sold without a cost, yesterday's net revenue + tax against Shopify's order totals, shipping methods and gateways without a cost, pixel last event, digest channel and goal), a "what to do" and a link for every problem, a progress score and minutes left, saved per store. **Where do I find this?** helpers kept. [docs/setup.md](docs/setup.md)
-- **Import & export** (`/import`): column-mapping CSV importer (upload → detect → map → preview → check → import → undo) for product costs and their history, ad spend per day and campaign, and expenses (checked now; written once the cost rules' expenses ledger is installed). Formats: OpenMargin's own exports, Shopify's product export, Triple Whale (ads table, custom expenses), Lifetimely, BeProfit, TrueProfit, Google Ads, TikTok Ads Manager, Microsoft Advertising and Pinterest reports, all beta except OpenMargin's own (built from documented columns). Decimal commas, currency signs, title lines and total rows handled; same file twice changes nothing; the last import undoes exactly. **Download all data (ZIP)**: every table as CSV plus one JSON file, without credentials. [docs/switch.md](docs/switch.md)
+- **Import & export** (`/import`): column-mapping CSV importer (upload → detect → map → preview → check → import → undo) for product costs and their history, ad spend per day and campaign, and expenses (written into the cost rules' expenses ledger). Formats: OpenMargin's own exports, Shopify's product export, Triple Whale (ads table, custom expenses), Lifetimely, BeProfit, TrueProfit, Google Ads, TikTok Ads Manager, Microsoft Advertising and Pinterest reports, all beta except OpenMargin's own (built from documented columns). Decimal commas, currency signs, title lines and total rows handled; same file twice changes nothing; the last import undoes exactly. **Download all data (ZIP)**: every table as CSV plus one JSON file, without credentials. [docs/switch.md](docs/switch.md)
 - **Google Ads spend by script (beta)**: a generated Google Ads Script posts daily campaign cost, clicks, impressions, conversions and value to `POST /api/ingest/ads` with a per-store write-only key (rate-limited, size-limited, validated, rotatable). Days sent again replace. TikTok, Microsoft and Pinterest report files import with their campaigns. Campaigns show on the Ads page; Data health and Today warn when the script goes quiet. No TikTok API connection (its app review cannot be tested). [docs/google-tiktok.md](docs/google-tiktok.md)
 - **Today** (`/today`): yesterday's receipt against the 7-day average, today so far, month to date against a monthly profit goal, run-rate forecast, profit needed per remaining day, break-even and goal MER at the current ad budget, top three issues; a themed hero in Till, Halo and Meter; optional start page; the goal line in the daily digest. [docs/today.md](docs/today.md)
-- API: `GET /api/v1/today`, `GET /api/v1/setup`; MCP tools `get_today` and `get_setup_status` (ten tools).
-- Migration `0008_switch_today`: `store_prefs`, `ad_ingest`, `ad_campaign_spend`, `import_batches`. New variables `AD_INGEST_RATE_LIMIT`, `AD_INGEST_STORE_RATE_LIMIT`.
+- API: `GET /api/v1/today`, `GET /api/v1/setup`; MCP tools `get_today` and `get_setup_status`.
+- Migration `0009_switch_today`: `store_prefs`, `ad_ingest`, `ad_campaign_spend`, `import_batches`. New variables `AD_INGEST_RATE_LIMIT`, `AD_INGEST_STORE_RATE_LIMIT`.
+
+- **Expenses import goes into the expenses ledger.** An expenses file (a Triple Whale expense list or any CSV with name, amount and start) is written into the cost rules' ledger: name (case ignored), start date and type identify an entry, so a re-import, or an entry typed in by hand, is updated instead of doubled; undo puts back exactly what the import replaced. Tested on PGlite and Postgres and end to end.
+- MCP: twelve tools in all.
+
+### Comparison (#4)
+
+- The OpenMargin vs Triple Whale comparison is grouped (money and ownership, profit truth, ads and attribution, data access and AI, team and stores), with a receipt card in light and dark and a source and date for every Triple Whale cell. 0.5.0 adds five rows checked on 4 Dec 2026: shipping cost by country, weight and method; recurring expenses and % of ad spend fees; monthly P&L as a QuickBooks or Xero journal; daily pacing against a goal; moving in from another tool. Tally: OpenMargin ahead on 9, even on 13, Triple Whale ahead on 6.
+
+### Cloud control (#2, #3)
+
+- **Read-only `GET /status.json`** for monitoring (Bearer `CONTROL_STATUS_TOKEN`): open jobs and the latest retrying ones with their errors, no personal data.
+- **Provisioning fixes**: the database service gets its source through the environment-scoped `serviceInstanceUpdate`, which a project token may call (`serviceConnect` only as a fallback for workspace tokens); open jobs wake up after a restart or redeploy; provision jobs keep retrying (backoff capped at 15 minutes, one owner alert at attempt 8) with Railway's error text in the log and on the customer.
 
 ## 0.4.0 (2026-12-08, planned launch day; tag `v0.4.0` when it is published)
 
