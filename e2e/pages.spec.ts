@@ -25,7 +25,9 @@ const PAGES = [
   { path: "/settings/api", name: "api", heading: "API & MCP" },
   { path: "/?view=all", name: "all-stores", heading: "All stores" },
   { path: "/stores", name: "stores", heading: "Stores & currency" },
-  { path: "/welcome", name: "welcome", heading: "See what your store keeps after every cost." },
+  { path: "/setup", name: "setup", heading: "Set up in about 15 minutes." },
+  { path: "/today", name: "today", heading: "Today" },
+  { path: "/import", name: "import", heading: "Import & export" },
 ];
 
 function trackErrors(page: Page) {

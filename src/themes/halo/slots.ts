@@ -9,6 +9,7 @@ import { HaloOrderReceipt } from "./order-receipt";
 import { HaloOverviewHero } from "./overview-hero";
 import { HaloProductBars } from "./product-bars";
 import { HaloProfitBridge } from "./profit-bridge";
+import { HaloTodayHero } from "./today-hero";
 import { HaloWelcomeHero } from "./welcome-hero";
 
 /** Halo draws every slot itself: no receipts in the glass. */
@@ -24,4 +25,5 @@ export const haloSlots: Slots = {
   LoginFrame: HaloLoginFrame,
   ProductBars: HaloProductBars,
   CampaignBars: HaloCampaignBars,
+  TodayHero: HaloTodayHero,
 };

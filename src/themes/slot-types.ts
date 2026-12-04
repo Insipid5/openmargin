@@ -84,6 +84,38 @@ export interface DigestSlipProps {
   text: string;
 }
 
+/** /today: yesterday's receipt and the month against the profit goal. */
+export interface TodayHeroProps {
+  store: string;
+  currency: string;
+  /** Yesterday, YYYY-MM-DD. */
+  day: string;
+  /** Yesterday's lines in receipt order: net revenue first, then costs as negative values. */
+  lines: { label: string; value: number }[];
+  netProfit: number;
+  orders: number;
+  /** Average net profit per day over the 7 days before. */
+  avg7: number | null;
+  today: { netProfit: number; orders: number };
+  month: {
+    /** e.g. "December 2026". */
+    label: string;
+    goal: number | null;
+    monthToDate: number;
+    /** Share of the goal reached (0.27 = 27 %). */
+    progress: number | null;
+    /** Share of the month gone. */
+    monthShare: number;
+    runRate: number | null;
+    neededPerDay: number | null;
+    status: "no-goal" | "reached" | "ahead" | "on-pace" | "behind" | "early";
+    elapsedDays: number;
+    daysInMonth: number;
+  };
+  /** MER today's ads need: to break even, and to stay on the goal's pace (null without ad spend or goal). */
+  returns: { breakEven: number | null; goal: number | null; adBudget: number };
+}
+
 export interface LossStampProps {
   /** Shown only when this is below zero. */
   amount: number;
@@ -115,4 +147,6 @@ export interface Slots {
   ProductBars: ComponentType<ProductBarsProps>;
   /** Overview: campaign ROAS against the break-even line (Till: bars; Meter: level meters). */
   CampaignBars: ComponentType<CampaignBarsProps>;
+  /** /today: yesterday's receipt and the month's pace (Till: a slip; Halo: rings; Meter: readout and dial). */
+  TodayHero: ComponentType<TodayHeroProps>;
 }

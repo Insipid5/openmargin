@@ -6,7 +6,7 @@ import { chromium } from "@playwright/test";
 const [baseUrl = "http://localhost:3000", outDir = "./screenshots", ...rest] = process.argv.slice(2);
 const pages = rest.length
   ? rest
-  : ["/", "/ads", "/products", "/customers", "/connections", "/settings", "/sync", "/welcome"];
+  : ["/", "/ads", "/products", "/customers", "/connections", "/settings", "/sync", "/setup", "/today"];
 
 mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch();

@@ -1,0 +1,6 @@
+Campaign report
+"November 1, 2026 - November 30, 2026"
+Day,Campaign,Campaign ID,Currency code,Cost,Clicks,Impr.,Conversions,Conv. value
+2026-11-29,Search - Brand,111,EUR,"1,234.56",900,"20,000",30.5,"2,800.00"
+2026-11-29,Performance Max,113,EUR,10.00,12,400,0,0.00
+Total: Account,--,--,EUR,"1,244.56",912,"20,400",30.5,"2,800.00"

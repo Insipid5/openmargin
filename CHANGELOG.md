@@ -16,6 +16,15 @@ See docs/cost-rules.md.
 - Demo: both stores cost orders with rules (weight bands, a dated rate increase, a TikTok Shop commission, an agency fee, rent and salaries as expenses); Australian orders of the coffee store have no rule on purpose and show on Data health.
 - Migration `0008_cost_rules` adds `cost_rules`, `expenses`, `order_cost_overrides` and four order columns.
 
+## Unreleased: setup, switch kit, Google and TikTok spend, Today
+
+- **Guided setup** (`/setup`, replaces `/welcome`): six steps (store, Shopify, costs, Meta, pixel, digest) with live checks (credentials work, scopes granted including `read_all_orders`, orders synced, variants sold without a cost, yesterday's net revenue + tax against Shopify's order totals, shipping methods and gateways without a cost, pixel last event, digest channel and goal), a "what to do" and a link for every problem, a progress score and minutes left, saved per store. **Where do I find this?** helpers kept. [docs/setup.md](docs/setup.md)
+- **Import & export** (`/import`): column-mapping CSV importer (upload → detect → map → preview → check → import → undo) for product costs and their history, ad spend per day and campaign, and expenses (checked now; written once the cost rules' expenses ledger is installed). Formats: OpenMargin's own exports, Shopify's product export, Triple Whale (ads table, custom expenses), Lifetimely, BeProfit, TrueProfit, Google Ads, TikTok Ads Manager, Microsoft Advertising and Pinterest reports, all beta except OpenMargin's own (built from documented columns). Decimal commas, currency signs, title lines and total rows handled; same file twice changes nothing; the last import undoes exactly. **Download all data (ZIP)**: every table as CSV plus one JSON file, without credentials. [docs/switch.md](docs/switch.md)
+- **Google Ads spend by script (beta)**: a generated Google Ads Script posts daily campaign cost, clicks, impressions, conversions and value to `POST /api/ingest/ads` with a per-store write-only key (rate-limited, size-limited, validated, rotatable). Days sent again replace. TikTok, Microsoft and Pinterest report files import with their campaigns. Campaigns show on the Ads page; Data health and Today warn when the script goes quiet. No TikTok API connection (its app review cannot be tested). [docs/google-tiktok.md](docs/google-tiktok.md)
+- **Today** (`/today`): yesterday's receipt against the 7-day average, today so far, month to date against a monthly profit goal, run-rate forecast, profit needed per remaining day, break-even and goal MER at the current ad budget, top three issues; a themed hero in Till, Halo and Meter; optional start page; the goal line in the daily digest. [docs/today.md](docs/today.md)
+- API: `GET /api/v1/today`, `GET /api/v1/setup`; MCP tools `get_today` and `get_setup_status` (ten tools).
+- Migration `0008_switch_today`: `store_prefs`, `ad_ingest`, `ad_campaign_spend`, `import_batches`. New variables `AD_INGEST_RATE_LIMIT`, `AD_INGEST_STORE_RATE_LIMIT`.
+
 ## 0.4.0 (2026-12-08, planned launch day; tag `v0.4.0` when it is published)
 
 Launch review round 4 and the first live test:

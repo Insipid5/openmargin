@@ -49,11 +49,12 @@ test("products show break-even ROAS and max CPA", async ({ page }) => {
 test("ads can be filtered by channel, including manual spend", async ({ page }) => {
   await page.goto("/ads?range=30");
   const table = page.getByRole("table", { name: "Ad performance" });
-  await expect(table).toContainText("Google Ads (manual)");
+  // Google days come from the Google Ads Script and TikTok days from report files: campaigns, not one row per channel.
+  await expect(table).toContainText("Search - Brand");
   await expect(table).toContainText("Prospecting | Broad | Creators");
   await page.getByRole("navigation", { name: "Channel" }).getByRole("link", { name: "TikTok Ads" }).click();
   await expect(page).toHaveURL(/channel=tiktok/);
-  await expect(table).toContainText("TikTok Ads (manual)");
+  await expect(table).toContainText("Spark - Morning ritual");
   await expect(table).not.toContainText("Prospecting | Broad | Creators");
 });
 

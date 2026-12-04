@@ -35,6 +35,7 @@ Alerts
 | Net revenue … net profit | The same formulas as the overview, for yesterday in the store's timezone. Fixed costs are one day's share of the monthly amount. |
 | vs 7-day average | Average daily net profit over the 7 days before yesterday. |
 | Orders, MER, break-even | Yesterday's orders, net revenue ÷ ad spend, and the MER at which ads pay for themselves. |
+| Goal | With a monthly profit goal set on [Today](today.md): month to date of the goal, the run-rate forecast and the profit each remaining day needs, the same sentence as the Today page. |
 | Top / Bottom | Products with the highest and lowest gross profit yesterday. |
 | Losing campaign | Yesterday's campaign (Meta or a manually entered channel) with the worst estimated profit among those whose capped ROAS was below break-even. |
 

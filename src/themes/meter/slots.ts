@@ -9,6 +9,7 @@ import { MeterOrderReceipt } from "./order-receipt";
 import { MeterOverviewHero } from "./overview-hero";
 import { MeterProductBars } from "./product-bars";
 import { MeterProfitBridge } from "./profit-bridge";
+import { MeterTodayHero } from "./today-hero";
 import { MeterWelcomeHero } from "./welcome-hero";
 
 /** Meter draws every slot itself: screens, dials, faders and meters, no receipts. */
@@ -24,4 +25,5 @@ export const meterSlots: Slots = {
   LoginFrame: MeterLoginFrame,
   ProductBars: MeterProductBars,
   CampaignBars: MeterCampaignBars,
+  TodayHero: MeterTodayHero,
 };

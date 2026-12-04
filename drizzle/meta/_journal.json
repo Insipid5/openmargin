@@ -64,6 +64,13 @@
       "when": 1796344875762,
       "tag": "0008_cost_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796350948115,
+      "tag": "0009_switch_today",
+      "breakpoints": true
     }
   ]
 }
