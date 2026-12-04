@@ -122,29 +122,75 @@ Three looks for the same numbers, each in light and dark. Pick one per browser i
 ## OpenMargin vs Triple Whale
 
 <!-- compare:start -->
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/compare-dark.png"><img src="docs/images/compare-light.png" alt="OpenMargin vs Triple Whale, 23 lines printed as a receipt: OpenMargin ahead on 8 (price, contract, open source, self-hosting, own database, Discord and Telegram reports, local AI), even on 9, Triple Whale ahead on 6 (ad platforms, pixel, campaign profit, creative analytics, AI analyst, phone app). The same table follows as text." width="800"></picture>
+
 | Feature | **OpenMargin** | Triple Whale |
 |:---|:---:|:---:|
+| **Money & ownership** | | |
 | Price <sup>1</sup> | Free to self-host | Free plan; paid from about $219/mo |
 | Commitment on paid plans <sup>2</sup> | None | 12-month subscription |
-| Source code you can read and change | ✅ | ❌ |
-| Where your data is stored | Your server | Vendor's cloud |
-| True profit after COGS, shipping, fees, ad spend and fixed costs | ✅ | ✅ |
-| MER (blended ROAS) and CAC | ✅ | ✅ |
-| Profit per Meta campaign <sup>3</sup> | ◐ | ✅ |
+| Price stays the same as your revenue grows <sup>3</sup> | ✅ Self-host is free | ❌ Set by annual GMV |
+| Source code you can read and change | ✅ AGPL-3.0 | ❌ Closed |
+| Runs on your own server, no telemetry <sup>4</sup> | ✅ Your server | ❌ Hosted only |
+| Raw data in a database you own <sup>5</sup> | ✅ Your Postgres | ◐ Warehouse add-on |
+| **Profit truth** | | |
+| True profit after COGS, shipping, fees, ad spend and fixed costs | ✅ Daily receipt | ✅ |
 | Profit by product | ✅ | ✅ |
-| Revenue cohorts by first-order month | ✅ | ✅ |
-| Several stores in one dashboard | ✅ | ✅ |
-| Team logins with roles | ✅ | ✅ |
-| Pixel-based multi-touch attribution <sup>4</sup> | ◐ | ✅ |
-| Ad platforms beyond Meta <sup>5</sup> | ◐ | ✅ |
+| MER (blended ROAS) and CAC | ✅ | ✅ |
+| Customer cohorts and LTV <sup>6</sup> | ✅ 30/60/90 days | ✅ |
+| **Ads & attribution** | | |
+| Ad platforms synced <sup>7</sup> | Meta; others typed in or CSV | 16 ad platforms |
+| Pixel-based multi-touch attribution <sup>8</sup> | ◐ New, 5 models | ✅ Mature pixel |
+| Profit per Meta campaign <sup>9</sup> | ◐ Estimate + pixel | ✅ |
+| Creative analytics <sup>10</sup> | ❌ | ✅ |
+| **Data access & AI** | | |
+| Daily profit report by email or Slack <sup>11</sup> | ✅ Plain-text receipt | ✅ |
+| Daily profit report in Discord or Telegram <sup>12</sup> | ✅ | Not listed |
+| Read-only API and Google Sheets export <sup>13</sup> | ✅ API + CSV link | ✅ API + Sheets |
+| MCP server for AI agents <sup>14</sup> | ✅ Included | ✅ Paid plans |
+| AI analyst that chats and takes actions <sup>15</sup> | ◐ Explains changes | ✅ Moby |
+| AI on a local model, nothing sent out <sup>16</sup> | ✅ Ollama | ❌ Hosted only |
+| **Team & stores** | | |
+| Several stores in one install <sup>17</sup> | ✅ One-currency view | ✅ Paid plans |
+| Team logins with roles <sup>18</sup> | ✅ Roles + 2FA | ✅ Unlimited on paid |
+| Phone app <sup>19</sup> | Web app fits a phone | iOS and Android |
 
-<sup>1</sup> Triple Whale publishes no prices on its [pricing page](https://www.triplewhale.com/pricing). About $219/month for the paid Foundation plan under $250K yearly revenue is from [a third-party pricing snapshot](https://venon.io/blog/triple-whale-pricing) (July 2026, citing Triple Whale's Shopify listing), checked Dec 2026; ask Triple Whale for a current quote.  
-<sup>2</sup> Per Triple Whale's [pricing page](https://www.triplewhale.com/pricing): paid plans are 12-month subscriptions, billed monthly or yearly. The free plan has no commitment.  
-<sup>3</sup> From OpenMargin's own pixel on the Attribution page (visitors who allow cookies). The Ads page also shows an estimate that caps Meta's attributed revenue at store revenue.  
-<sup>4</sup> OpenMargin: a Shopify custom pixel with five models; only visitors who allow analytics and marketing cookies. Verified live on a Shopify development store on 3 Dec 2026 (page views, product views, add-to-cart); matching checkout_completed events to orders not verified live yet.  
-<sup>5</sup> OpenMargin: Meta is synced. Google Ads spend per campaign comes from a script in your own Google Ads account, TikTok, Microsoft and Pinterest from their report files (both beta, not yet run in a live ad account); no API connection for Google or TikTok.
+<sup>1</sup> Triple Whale publishes no prices on its [pricing page](https://www.triplewhale.com/pricing). About $219/month for the paid Foundation plan under $250K yearly revenue is from [a third-party pricing snapshot](https://venon.io/blog/triple-whale-pricing) (July 2026, citing Triple Whale's Shopify listing), checked Dec 2026; ask Triple Whale for a current quote. A hosted OpenMargin Cloud is coming soon; self-hosting stays free with every feature.  
+<sup>2</sup> Per Triple Whale's [pricing page](https://www.triplewhale.com/pricing) (checked 4 Dec 2026): paid plans are 12-month subscriptions, billed monthly or yearly. The free plan has no commitment.  
+<sup>3</sup> Triple Whale's [pricing page](https://www.triplewhale.com/pricing) (checked 4 Dec 2026): "All prices are based on a combination of your brand's annual GMV and the package you choose."  
+<sup>4</sup> OpenMargin only calls the Shopify and Meta APIs you connect, the ECB's public rate file when currencies differ, and an AI endpoint only if you set one. Triple Whale is a hosted service; its [pricing page](https://www.triplewhale.com/pricing) lists no self-hosted option (checked 4 Dec 2026).  
+<sup>5</sup> OpenMargin keeps everything in your own Postgres (or the embedded PGlite). Triple Whale's [pricing page](https://www.triplewhale.com/pricing) lists Data Warehouse Sync as a "Talk to sales" add-on (checked 4 Dec 2026).  
+<sup>6</sup> OpenMargin: revenue per customer 30, 60 and 90 days after the first order, by first-order month, with repeat rate and CAC. Triple Whale's [pricing page](https://www.triplewhale.com/pricing) lists Cohort Analysis: "Track customer retention and LTV over time" (checked 4 Dec 2026).  
+<sup>7</sup> OpenMargin syncs Meta; daily spend from Google, TikTok or any other channel is typed in or imported from CSV, with no Google or TikTok connector yet. Triple Whale's [integrations page](https://www.triplewhale.com/integrations) lists Meta, Google Ads, Microsoft Ads, TikTok, Snapchat, Pinterest, X, LinkedIn, Reddit, Taboola, Outbrain, Criteo, MNTN, AppLovin, AdRoll and StackAdapt (checked 4 Dec 2026).  
+<sup>8</sup> OpenMargin: a Shopify custom pixel with five models; only visitors who allow analytics and marketing cookies. Verified live on a Shopify development store on 3 Dec 2026 (page views, product views, add-to-cart); matching checkout_completed events to orders not verified live yet. Triple Whale's full Triple Pixel is on its paid plans and a partial one on the free plan ([pricing page](https://www.triplewhale.com/pricing), checked 4 Dec 2026).  
+<sup>9</sup> From OpenMargin's own pixel on the Attribution page (visitors who allow cookies). The Ads page also shows an estimate that caps Meta's attributed revenue at store revenue.  
+<sup>10</sup> Triple Whale's [Creative Analysis dashboard](https://kb.triplewhale.com/en/articles/6362638-analyze-creative-performance-with-the-creative-analysis-dashboard) compares ads on Facebook, Google Ads, TikTok and Twitter (checked 4 Dec 2026).  
+<sup>11</sup> OpenMargin sends yesterday's profit as a plain-text receipt with alerts. Triple Whale's agents deliver reports to email, Slack, webhooks, Google Sheets and iOS push ([help center](https://kb.triplewhale.com/en/articles/11164727-agent-building-step-4-send-your-reports-to-the-right-destinations), checked 4 Dec 2026).  
+<sup>12</sup> Discord and Telegram are not among the report destinations in Triple Whale's [help center](https://kb.triplewhale.com/en/articles/11164727-agent-building-step-4-send-your-reports-to-the-right-destinations) (checked 4 Dec 2026); its webhook destination could be wired to one by hand.  
+<sup>13</sup> OpenMargin: hashed, revocable read-only tokens for JSON endpoints and a CSV link for Google Sheets. Triple Whale's [pricing page](https://www.triplewhale.com/pricing) lists a Data-Out API and export to Google Sheets or CSV (checked 4 Dec 2026).  
+<sup>14</sup> OpenMargin: read-only, over HTTP and stdio, included in the free self-hosted version. Triple Whale's read-only MCP is "available on eligible Triple Whale plans, including Foundation, Automate, and Enterprise" ([help center](https://kb.triplewhale.com/en/articles/15656798-triple-whale-mcp), checked 4 Dec 2026).  
+<sup>15</sup> OpenMargin writes one plain-language summary of why profit changed (off by default); further questions go through your own AI assistant over MCP. Triple Whale's Moby answers questions on paid plans and adds automations and actions on Automate ([pricing page](https://www.triplewhale.com/pricing), checked 4 Dec 2026).  
+<sup>16</sup> OpenMargin's summary can run on a local Ollama model, so no data leaves your server; an OpenAI- or Anthropic-compatible endpoint with your own key is the other option. Triple Whale is hosted only, so Moby runs on Triple Whale's side.  
+<sup>17</sup> OpenMargin: a store switcher and an All stores view converted to one currency (one rate per currency for the range). Triple Whale's paid plans "integrate with as many stores as needed", with multi-brand reporting on Enterprise ([pricing page](https://www.triplewhale.com/pricing), checked 4 Dec 2026).  
+<sup>18</sup> OpenMargin: owner, admin and read-only analyst, access per store, optional two-factor sign-in, no seat limit. Triple Whale: 10 users on the free plan, unlimited on paid plans ([pricing page](https://www.triplewhale.com/pricing), checked 4 Dec 2026).  
+<sup>19</sup> Triple Whale has [iOS and Android apps](https://kb.triplewhale.com/en/articles/5725295-our-full-feature-mobile-apps) (checked 4 Dec 2026). OpenMargin is a web app with a phone layout.
 
-OpenMargin is young. Triple Whale does far more; this table is about the profit numbers most stores check every day. Triple Whale details checked 3 Dec 2026 from its [pricing page](https://www.triplewhale.com/pricing) and third-party pricing snapshots. OpenMargin is not affiliated with, endorsed by or sponsored by Triple Whale Inc., Shopify Inc. or Meta Platforms, Inc. Names are trademarks of their owners.
+Triple Whale details checked 4 Dec 2026 from its [pricing page](https://www.triplewhale.com/pricing), [integrations page](https://www.triplewhale.com/integrations), [help center](https://kb.triplewhale.com) and a third-party pricing snapshot; each row's source is in its note. OpenMargin rows are checked against its code. Triple Whale does far more overall; this table is about the profit numbers most stores check every day. OpenMargin is not affiliated with, endorsed by or sponsored by Triple Whale Inc., Shopify Inc. or Meta Platforms, Inc. Names are trademarks of their owners.
+
+**Pick Triple Whale if**
+
+- You advertise on Google, TikTok or other platforms and want their spend synced today, not typed in.
+- You need a pixel proven on thousands of shops, or creative analytics.
+- You want an AI analyst that chats and acts on your ad accounts, or a native phone app.
+- You would rather pay than run a server.
+
+**Pick OpenMargin if**
+
+- You want net profit after every cost each morning, with the formula behind it and a receipt for every order.
+- You don't want a 12-month contract or a price that rises with your revenue.
+- You want orders, costs and ad spend in your own database, and AI that can run on a local model.
+- You want the daily profit slip in Slack, Discord, Telegram or email, and your AI agent reading it over MCP.
+- You can run `docker compose up` or a Node process.
 
 [Full comparison](https://insipid5.github.io/openmargin/openmargin-vs-triple-whale/).
 <!-- compare:end -->
