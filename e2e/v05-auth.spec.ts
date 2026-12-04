@@ -57,6 +57,54 @@ test("import: check, import, re-import changes nothing, undo puts it back", asyn
   expect(await spend()).toEqual([]);
 });
 
+test("expenses import into the cost rules' ledger: re-import changes nothing, undo removes them", async ({ page }) => {
+  await signIn(page);
+  const start = day(-320);
+  const end = day(-310);
+  const csv = `Title,Cost,Type,Start date,End date,Recurring\nE2E bookkeeping,240,Fixed,${start},${end},Yes\nE2E agency,7,Percent of ad spend,${start},${end},Yes\n`;
+  const upload = async () => {
+    await page.goto("/import");
+    await page.getByLabel("CSV file").setInputFiles({ name: "expenses.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    await expect(page.getByLabel("Import into")).toHaveValue("expenses");
+    await page.getByTestId("import-check").click();
+    await expect(page.getByTestId("import-check-result")).toBeVisible();
+  };
+  const ledger = async () =>
+    ((await (await page.request.get("/api/v1/cost-rules")).json()).expenses as { name: string; kind: string; amount: number; percent: number; endDate: string | null }[])
+      .filter((e) => e.name.startsWith("E2E bookkeeping") || e.name.startsWith("E2E agency"))
+      .map((e) => `${e.name}|${e.kind}|${e.kind === "fixed" ? e.amount : e.percent}|${e.endDate}`)
+      .sort();
+
+  await upload();
+  await expect(page.getByTestId("import-check-result")).toContainText("If you import: 2 new, 0 changed, 0 unchanged");
+  await expect(page.getByTestId("import-check-result")).not.toContainText("expenses ledger");
+  await page.getByTestId("import-commit").click();
+  await expect(page.getByTestId("import-result")).toContainText("Imported: 2 new");
+  expect(await ledger()).toEqual([`E2E agency|ad_spend_pct|7|${end}`, `E2E bookkeeping|fixed|240|${end}`]);
+  await page.goto("/costs");
+  await expect(page.locator("[data-expenses]")).toContainText("E2E bookkeeping");
+
+  await upload();
+  await expect(page.getByTestId("import-check-result")).toContainText("0 new, 0 changed, 2 unchanged");
+  await page.getByTestId("import-commit").click();
+  await expect(page.getByTestId("import-result")).toContainText("2 unchanged");
+  expect(await ledger()).toHaveLength(2);
+
+  // Undo the empty re-import, then the first: the ledger is as before.
+  const undone = () => page.getByRole("table", { name: "Recent imports" }).getByRole("row", { name: /Undone/ });
+  for (let i = 0; i < 2; i++) {
+    await page.goto("/import");
+    const before = await undone().count();
+    page.once("dialog", (d) => d.accept());
+    await page.getByRole("button", { name: "Undo latest import" }).click();
+    await expect(async () => {
+      await page.goto("/import");
+      expect(await undone().count()).toBe(before + 1);
+    }).toPass({ timeout: 15_000 });
+  }
+  await expect.poll(ledger, { timeout: 15_000 }).toEqual([]);
+});
+
 test("the Google Ads Script's address writes campaign spend; days sent again replace; a new key stops the old one", async ({ page, request }) => {
   await signIn(page);
   await page.goto("/ad-spend");

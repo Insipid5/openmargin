@@ -317,11 +317,13 @@ describe("importing into a store (PGlite)", () => {
     expect(row).toMatchObject({ date: "2026-11-29", spend: 1369.02, currency: "EUR", originalSpend: 1244.56 });
   });
 
-  it("checks an expenses file but does not write it without the expenses ledger", async () => {
-    const dry = await runImport(db, 1, input("triplewhale-expenses.csv"), { commit: false });
-    expect(dry.added).toBe(3);
-    expect(dry.warnings.join(" ")).toContain("expenses ledger");
-    await expect(runImport(db, 1, input("triplewhale-expenses.csv"), { commit: true })).rejects.toThrow(/expenses ledger/);
+  it("imports an expenses file into the cost rules' ledger (more in v05-expense-import)", async () => {
+    const r = await runImport(db, 1, input("triplewhale-expenses.csv"), { commit: true });
+    expect(r).toMatchObject({ added: 3, warnings: [] });
+    expect(await runImport(db, 1, input("triplewhale-expenses.csv"), { commit: true })).toMatchObject({ added: 0, changed: 0, unchanged: 3 });
+    await undoLastImport(db, 1);
+    await undoLastImport(db, 1);
+    expect(await db.select().from(schema.expenses).where(eq(schema.expenses.storeId, 1))).toEqual([]);
   });
 });
 

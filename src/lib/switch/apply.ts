@@ -8,6 +8,7 @@ import { storeCampaignDays } from "@/lib/ads-ingest/campaign-spend";
 import { ratesFor } from "@/lib/fx-daily";
 import type { FetchLike } from "@/lib/http";
 import { convertRow, DailyRates, MissingRateError } from "@/lib/metrics/fx-daily";
+import { expensesLedger } from "./expense-sink";
 import { applyMapping, readFile, type CogsRecord, type ExpenseRecord, type MapOptions, type Mapping, type Rejected, type SpendRecord } from "./mapping";
 import { presetById, type TargetId } from "./presets";
 
@@ -44,8 +45,8 @@ export interface ImportResult {
 }
 
 /**
- * Where imported expenses go. The expenses ledger belongs to the cost rules; until it is installed
- * the Import page can check an expenses file (dry run) but not write it.
+ * Where imported expenses go: the cost rules' expenses ledger (`expense-sink.ts`). Without a sink
+ * the Import page can check an expenses file (dry run) but not write it; tests swap it out.
  */
 export interface ExpenseSink {
   /** Current entries matching these records, keyed like `expenseKey`. */
@@ -54,9 +55,9 @@ export interface ExpenseSink {
   restore(db: Db, storeId: number, before: unknown[]): Promise<void>;
 }
 
-let expenseSink: ExpenseSink | null = null;
-/** Called by the expenses ledger module at start-up to accept imported expenses. */
-export function registerExpenseSink(sink: ExpenseSink) {
+let expenseSink: ExpenseSink | null = expensesLedger;
+/** Replaces where imported expenses are written (null: check only). */
+export function registerExpenseSink(sink: ExpenseSink | null) {
   expenseSink = sink;
 }
 export const expensesWritable = () => expenseSink !== null;
@@ -217,7 +218,15 @@ export async function runImport(
   }
 
   // Expenses
-  const records = mapped.records as ExpenseRecord[];
+  // Two lines for the same expense (name, start, kind): the later line wins, like a re-import would.
+  const byKey = new Map<string, ExpenseRecord>();
+  for (const rec of mapped.records as ExpenseRecord[]) {
+    byKey.delete(expenseKey(rec));
+    byKey.set(expenseKey(rec), rec);
+  }
+  const records = [...byKey.values()];
+  base.merged += mapped.records.length - records.length;
+  base.records = records.length;
   const existing = expenseSink ? await expenseSink.existing(db, storeId, records) : new Map<string, ExpenseRecord>();
   let added = 0,
     changed = 0,
@@ -226,7 +235,8 @@ export async function runImport(
   for (const rec of records) {
     const cur = existing.get(expenseKey(rec));
     if (!cur) added++;
-    else if (cur.amount === rec.amount && cur.end === rec.end && cur.recurrence === rec.recurrence && cur.category === rec.category) {
+    // The ledger has no category column, so a category alone never counts as a change.
+    else if (same(cur.amount, rec.amount) && cur.end === rec.end && cur.recurrence === rec.recurrence) {
       unchanged++;
       continue;
     } else changed++;
@@ -240,8 +250,10 @@ export async function runImport(
   if (!expenseSink)
     throw new ImportError("Importing expenses needs the expenses ledger (cost rules). Check the file now and import it once that is installed.");
   const sink = expenseSink;
-  const prior = writes.length ? await sink.write(db, storeId, writes) : [];
-  return { ...result, batchId: await recordBatch(db, storeId, input, hash, result, prior, opts.userId) };
+  return db.transaction(async (tx) => {
+    const prior = writes.length ? await sink.write(tx as unknown as Db, storeId, writes) : [];
+    return { ...result, batchId: await recordBatch(tx as unknown as Db, storeId, input, hash, result, prior, opts.userId) };
+  });
 }
 
 async function recordBatch(

@@ -20,7 +20,7 @@ Amounts are read as spreadsheets in different countries write them: `€ 4,80`, 
 |---|---|---|
 | Product costs (COGS) and their history | Variant ID or SKU, unit cost, optional from-date | Entries in the [dated COGS ledger](cogs-ledger.md), source `csv`. A SKU shared by several variants sets all of them. |
 | Ad spend per day | Date, channel (or one for the file), spend, optional campaign and campaign ID, clicks, impressions, conversions, conversion value, currency | Each day and channel in the file replaces what is stored for it. With campaigns they show on the Ads page against break-even; the day totals count in ad spend, MER, CAC and net profit. Meta rows are skipped (Meta is synced). |
-| Expenses | Name, amount, date or start, optional end, repeats (once, weekly, monthly, yearly; yes/true = monthly), type (fixed, % of revenue, % of ad spend), category | Checked and previewed now. Writing them needs the expenses ledger that comes with the cost rules; until that is installed the import stops with that message. |
+| Expenses | Name, amount, date or start, optional end, repeats (once, weekly, monthly, yearly; yes/true = monthly), type (fixed, % of revenue, % of ad spend), category | Entries in the cost rules' [expenses ledger](cost-rules.md#expenses): a fixed amount in its currency, or a percentage for the % types (of all channels' ad spend). A line is the same expense as an existing entry when name (case ignored), start date and type match, including entries typed in by hand: a changed amount or end date updates that entry, an unchanged one is left alone, so the same file twice changes nothing. Two lines for one expense in a file: the later wins. The category is shown in the preview but not stored. |
 
 ### Recognised formats
 

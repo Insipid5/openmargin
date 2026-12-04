@@ -79,6 +79,8 @@ Each row has a key (name, countries, methods, weight band, first day). Importing
 
 **Shipping cost per order** (a 3PL or label invoice): columns `order` (`#1001`, `1001` or the Shopify order id) and `shipping_cost`. One amount per order: a second import replaces it. **Remove imported costs** lets the rules decide again.
 
+**Expenses** come in through [Import & export](switch.md) (`/import`), from a Triple Whale expense list or any CSV with a name, amount and start date. Name, start date and type identify an entry, so re-importing updates amounts instead of adding entries, and **Undo** puts back what the last import replaced.
+
 ## Payment fee presets
 
 **Add Shopify Payments rule** creates a gateway rule from Shopify's published online rates for standard domestic cards (shopify.com pricing pages, checked 4 Dec 2026):
