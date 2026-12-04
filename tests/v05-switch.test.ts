@@ -211,7 +211,7 @@ describe("mapping a file into records", () => {
     const out = applyMapping(t, "expenses", suggest(t).mapping);
     expect((out.records as ExpenseRecord[]).map((r) => [r.name, r.amount, r.kind, r.recurrence, r.end])).toEqual([
       ["Shopify plan", 79, "fixed", "monthly", null],
-      ["Agency", 10, "percent_ad_spend", "monthly", "2026-12-31"],
+      ["Agency", 10, "ad_spend_pct", "monthly", "2026-12-31"],
       ["Photo shoot", 1200, "fixed", "once", null],
     ]);
   });

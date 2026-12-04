@@ -167,7 +167,7 @@ export interface SpendRecord {
 }
 
 export const RECURRENCES = ["once", "weekly", "monthly", "yearly"] as const;
-export const EXPENSE_KINDS = ["fixed", "percent_revenue", "percent_ad_spend"] as const;
+export const EXPENSE_KINDS = ["fixed", "revenue_pct", "ad_spend_pct"] as const;
 
 export interface ExpenseRecord {
   line: number;
@@ -208,8 +208,8 @@ function kindOf(raw: string): ExpenseRecord["kind"] | null {
   const v = normHeader(raw);
   if (!v || ["fixed", "fixed amount", "amount", "flat"].includes(v)) return "fixed";
   if (["variable", "percent", "percentage", "of revenue", "percent of revenue", "of sales", "percent of sales"].includes(v) || /revenue|sales/.test(v))
-    return "percent_revenue";
-  if (/ad spend|ads/.test(v)) return "percent_ad_spend";
+    return "revenue_pct";
+  if (/ad spend|ads/.test(v)) return "ad_spend_pct";
   return null;
 }
 

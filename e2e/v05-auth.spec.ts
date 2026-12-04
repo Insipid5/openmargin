@@ -51,7 +51,9 @@ test("import: check, import, re-import changes nothing, undo puts it back", asyn
   }).toPass({ timeout: 15_000 });
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Undo latest import" }).click();
-  await expect(page.getByText("Undone.")).toBeVisible();
+  // Nothing is left to undo, so the button goes away with the page's refresh.
+  await expect(page.getByRole("button", { name: "Undo latest import" })).toHaveCount(0);
+  await expect(page.getByRole("table", { name: "Recent imports" }).getByRole("row", { name: /Undone/ })).toHaveCount(2);
   expect(await spend()).toEqual([]);
 });
 
