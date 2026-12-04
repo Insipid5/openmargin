@@ -37,6 +37,8 @@ test("halo: the profit ring carves once per session, then shows the result at on
   await expect(page.getByRole("heading", { name: "Daily profit and ad spend" })).toHaveCount(1);
   await expect(ring.getByRole("heading", { name: "Daily profit and ad spend" })).toBeVisible();
   await page.reload();
+  // Wait until the client has set the attribute after the reload; the first value it gets must be "done" (no second carve).
+  await expect(page.locator("[data-halo-intro]").first()).toHaveAttribute("data-run", /.+/);
   expect(await run(page, "[data-halo-intro]")).toBe("done");
   expect(errors, errors.join("\n")).toEqual([]);
   await ctx.close();
