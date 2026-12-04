@@ -1,5 +1,6 @@
-import type { AdFact, CostSettings, DayKey, DayPoint, OrderFact, RefundFact, Summary } from "./types";
-import { eachDay } from "./dates";
+import type { AdChannel, AdFact, CostSettings, DayKey, DayPoint, OrderFact, RefundFact, Summary } from "./types";
+import { daysBetween, eachDay, type DateRange } from "./dates";
+import { expensesForRange, orderCosts, type DayBase } from "./cost-rules";
 
 const DAYS_PER_MONTH = 365 / 12;
 
@@ -23,19 +24,40 @@ export function fixedCostsForDays(monthlyFixedCosts: number, days: number): numb
   return (monthlyFixedCosts / DAYS_PER_MONTH) * days;
 }
 
-/** Payment processing fee: the gateway's override when set, otherwise the default rate. */
-export function paymentFee(order: Pick<OrderFact, "totalPrice" | "gateway">, s: CostSettings): number {
-  if (order.totalPrice <= 0) return 0;
-  const override = order.gateway && Object.hasOwn(s.gatewayFees, order.gateway) ? s.gatewayFees[order.gateway] : undefined;
-  const fee = override ?? { percent: s.paymentFeePercent, fixed: s.paymentFeeFixed };
-  return (order.totalPrice * fee.percent) / 100 + fee.fixed;
+type FeeOrder = Pick<OrderFact, "totalPrice" | "gateway"> & Partial<OrderFact>;
+type ShipOrder = Pick<OrderFact, "shippingMethod" | "shippingCharged"> & Partial<OrderFact>;
+
+/** Fills the fields cost rules read with neutral values, so the simple callers keep working. */
+function ruleOrder(o: Partial<OrderFact>) {
+  return { day: "", gateway: null, shippingMethod: null, shippingCharged: 0, totalPrice: 0, units: 0, ...o };
 }
 
-/** Carrier cost (by shipping method, else what the customer paid) plus fulfilment cost. */
-export function shippingCost(order: Pick<OrderFact, "shippingMethod" | "shippingCharged">, s: CostSettings): number {
-  const rate = order.shippingMethod && Object.hasOwn(s.shippingRates, order.shippingMethod) ? s.shippingRates[order.shippingMethod] : undefined;
-  const carrier = rate ?? (s.shippingCostFromCharged ? order.shippingCharged : 0);
-  return carrier + s.fulfilmentCostPerOrder;
+/**
+ * Payment processing fee plus sales-channel commission: the matching cost rules, else the gateway's
+ * override in settings, else the default rate. See src/lib/metrics/cost-rules.ts.
+ */
+export function paymentFee(order: FeeOrder, s: CostSettings): number {
+  const c = orderCosts(ruleOrder(order), s);
+  return c.gatewayFee + c.channelFee;
+}
+
+/** Carrier cost (imported, rule, rate per method, else what the customer paid) plus packaging, pick and fulfilment. */
+export function shippingCost(order: ShipOrder, s: CostSettings): number {
+  return orderCosts(ruleOrder(order), s).shipping;
+}
+
+/** Ad spend per channel and net revenue per day: what percentage expenses are taken of. */
+export function dayBases(orders: readonly OrderFact[], refunds: readonly RefundFact[], ads: readonly AdFact[]): Map<DayKey, DayBase> {
+  const m = new Map<DayKey, DayBase>();
+  const get = (d: DayKey) => m.get(d) ?? m.set(d, { adSpend: {}, netRevenue: 0 }).get(d)!;
+  for (const o of orders) get(o.day).netRevenue += o.grossSales - o.discounts + o.shippingCharged - (o.taxesIncluded ? o.taxes : 0);
+  for (const r of refunds) get(r.day).netRevenue -= r.amount;
+  for (const a of ads) {
+    const b = get(a.day);
+    const ch: AdChannel = a.channel ?? "meta";
+    b.adSpend[ch] = (b.adSpend[ch] ?? 0) + a.spend;
+  }
+  return m;
 }
 
 /**
@@ -53,8 +75,10 @@ export function summarize(
   refunds: readonly RefundFact[],
   ads: readonly AdFact[],
   settings: CostSettings,
-  days: number,
+  /** The period's days, or the period itself (needed for dated expenses). */
+  period: number | DateRange,
 ): Summary {
+  const days = typeof period === "number" ? period : daysBetween(period.from, period.to);
   let grossSales = 0,
     discounts = 0,
     shippingRevenue = 0,
@@ -64,6 +88,7 @@ export function summarize(
     cogs = 0,
     units = 0,
     paymentFees = 0,
+    channelFees = 0,
     newCustomers = 0,
     newCustomerRevenue = 0;
 
@@ -73,10 +98,12 @@ export function summarize(
     shippingRevenue += o.shippingCharged;
     taxes += o.taxes;
     if (o.taxesIncluded) includedTax += o.taxes;
-    shipping += shippingCost(o, settings);
+    const c = orderCosts(o, settings);
+    shipping += c.shipping;
     cogs += o.cogs;
     units += o.units;
-    paymentFees += paymentFee(o, settings);
+    paymentFees += c.gatewayFee + c.channelFee;
+    channelFees += c.channelFee;
     if (o.isNewCustomer) {
       newCustomers += 1;
       newCustomerRevenue += o.grossSales - o.discounts + o.shippingCharged - (o.taxesIncluded ? o.taxes : 0);
@@ -110,7 +137,9 @@ export function summarize(
   const grossProfit = netRevenue - cogs;
   const contributionBeforeAds = grossProfit - shipping - paymentFees;
   const contributionMargin = contributionBeforeAds - adSpend;
-  const fixedCosts = fixedCostsForDays(settings.monthlyFixedCosts, days);
+  const expenses =
+    typeof period === "number" || !settings.expenses?.length ? 0 : expensesForRange(settings.expenses, period.from, period.to, dayBases(orders, refunds, ads)).total;
+  const fixedCosts = fixedCostsForDays(settings.monthlyFixedCosts, days) + expenses;
   const netProfit = contributionMargin - fixedCosts;
 
   return {
@@ -129,9 +158,11 @@ export function summarize(
     grossProfit,
     shippingCost: shipping,
     paymentFees,
+    channelFees,
     adSpend,
     contributionMargin,
     fixedCosts,
+    expenses,
     netProfit,
     margin: ratio(netProfit, netRevenue),
     contributionMarginRate: ratio(contributionMargin, netRevenue),
@@ -177,7 +208,7 @@ export function dailySeries(
   const r = groupByDay(refunds);
   const a = groupByDay(ads);
   return eachDay(from, to).map((day) => {
-    const s = summarize(o.get(day) ?? [], r.get(day) ?? [], a.get(day) ?? [], settings, 1);
+    const s = summarize(o.get(day) ?? [], r.get(day) ?? [], a.get(day) ?? [], settings, { from: day, to: day });
     return {
       day,
       netRevenue: s.netRevenue,
@@ -211,9 +242,9 @@ export function waterfall(s: Summary): WaterfallStep[] {
     { key: "refunds", label: "Refunds", value: -s.refunds, kind: "decrease" },
     { key: "cogs", label: "COGS", value: -s.cogs, kind: "decrease" },
     { key: "shipping", label: "Shipping", value: -s.shippingCost, kind: "decrease" },
-    { key: "fees", label: "Payment fees", value: -s.paymentFees, kind: "decrease" },
+    { key: "fees", label: s.channelFees ? "Payment & channel fees" : "Payment fees", value: -s.paymentFees, kind: "decrease" },
     { key: "ads", label: "Ad spend", value: -s.adSpend, kind: "decrease" },
-    { key: "fixed", label: "Fixed costs", value: -s.fixedCosts, kind: "decrease" },
+    { key: "fixed", label: s.expenses ? "Fixed costs & expenses" : "Fixed costs", value: -s.fixedCosts, kind: "decrease" },
     { key: "profit", label: "Net profit", value: s.netProfit, kind: "result" },
   ];
 }

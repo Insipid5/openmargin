@@ -5,6 +5,7 @@ import {
   ORDER_LINES_QUERY,
   ORDERS_PAGE_SIZE,
   ORDERS_QUERY,
+  ORDERS_QUERY_NO_ADDRESS,
   VARIANTS_PAGE_SIZE,
   REFUNDS_BATCH_SIZE,
   REFUNDS_QUERY,
@@ -27,6 +28,11 @@ import {
 
 /** Shopify refused a query because its requested cost is above the per-query cap. */
 export class QueryTooExpensiveError extends ApiError {}
+
+/** Shopify's refusal of `shippingAddress` to an app without protected customer data access to addresses. */
+export function isAddressAccessError(message: string): boolean {
+  return /shippingAddress|MailingAddress|protected customer data|not approved to access/i.test(message) && /access|approved|denied|permission/i.test(message);
+}
 
 /** Shopify's advice: wait at least a second before retrying a throttled request. */
 const MIN_THROTTLE_WAIT_MS = 1000;
@@ -72,6 +78,8 @@ export class ShopifyClient {
   private token: { value: string; expiresAt: number } | null = null;
   /** Orders per page actually used; lowered when Shopify refuses a page as too expensive. */
   ordersPageSize = ORDERS_PAGE_SIZE;
+  /** Set when Shopify refused the ship-to address: orders are then read without their country. */
+  addressDenied = false;
 
   constructor(private readonly opts: ShopifyClientOptions) {
     if (!isShopDomain(opts.shop)) throw new ApiError(`Not a .myshopify.com domain: ${opts.shop}`);
@@ -193,8 +201,13 @@ export class ShopifyClient {
     for (;;) {
       let json: unknown;
       try {
-        json = await this.request(ORDERS_QUERY, { first: this.ordersPageSize, after, query });
+        json = await this.request(this.addressDenied ? ORDERS_QUERY_NO_ADDRESS : ORDERS_QUERY, { first: this.ordersPageSize, after, query });
       } catch (err) {
+        // No protected customer data access to addresses: read orders without the ship-to country.
+        if (!this.addressDenied && err instanceof ApiError && isAddressAccessError(err.message)) {
+          this.addressDenied = true;
+          continue;
+        }
         // The cost estimate in queries.ts is not proven against a live store yet:
         // rather than stop the sync, retry the same page with half as many orders.
         if (err instanceof QueryTooExpensiveError && this.ordersPageSize > 1) {

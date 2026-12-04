@@ -165,6 +165,27 @@ Pixel attribution per channel and per campaign for the range. `model` = `first_c
       "credit": { "first_click": 61.5, "last_click": 0, "last_non_direct": 0, "linear": 30.75, "position_based": 30.75 } }, … ] }
 ```
 
+### `GET /api/v1/cost-rules`
+
+The store's cost rules (shipping by country, weight band and carrier; packaging; pick fee; payment fee per gateway; sales-channel fee), its expenses, the simple settings used when no rule matches, imported per-order shipping costs and the last 30 days' orders that no rule matched. Amounts in the store currency. See [cost-rules.md](cost-rules.md).
+
+```json
+{ "currency": "USD", "precedence": "per-order imported shipping cost > matching rule (…) > simple settings",
+  "rules": [ { "id": 3, "kind": "shipping", "name": "USPS Ground 2–5 kg", "priority": 100, "effectiveFrom": null, "effectiveTo": null, "countries": ["US"], "methods": ["USPS"], "channels": [], "gateways": [], "minKg": 2, "maxKg": 5, "fixed": 5.2, "perKg": 1.1, "perItem": 0, "percent": 0 }, … ],
+  "expenses": [ { "id": 6, "name": "Meta ads agency (5% of Meta spend)", "kind": "ad_spend_pct", "percent": 5, "channel": "meta", "startDate": "2026-09-05", "endDate": null, … } ],
+  "last30Days": { "orders": 1926, "unmatched": [ { "kind": "shipping", "orders": 38, "examples": ["#8719"] } ], "ordersWithoutWeight": 0, "ordersWithoutCountry": 0 } }
+```
+
+### `GET /api/v1/pnl`
+
+`?month=YYYY-MM` (default: the last complete month). One month's P&L line by line, with tax collected and refunded per ship-to country. With `&format=plain`, `quickbooks` or `xero` it returns that CSV instead, and accepts the token as `?token=` like `daily.csv`. Columns: [cost-rules.md](cost-rules.md#monthly-pl-and-accounting-files).
+
+```json
+{ "month": "2026-11", "range": { "from": "2026-11-01", "to": "2026-11-30" }, "partial": false, "currency": "USD",
+  "lines": [ { "section": "Revenue", "line": "Gross sales", "amount": 187558, "account": "sales" }, …, { "section": "Result", "line": "Net profit", "amount": 4060.88, "account": null } ],
+  "netProfit": 4060.88, "taxByCountry": [ { "country": "US", "collected": 10730.74, "refunded": 355.87 }, … ] }
+```
+
 ## The profit bridge
 
 The change in net profit is split into eight effects that add up to it exactly:
@@ -203,6 +224,8 @@ The same reports are available to AI assistants over the [Model Context Protocol
 | `explain_profit_change` | range | `/api/v1/profit-change` |
 | `get_attribution` | range, `model`, `lookback` | `/api/v1/attribution` |
 | `get_order_journey` | `order` | `/api/v1/attribution/journey` |
+| `get_cost_rules` | none | `/api/v1/cost-rules` |
+| `get_monthly_pnl` | `month` (`YYYY-MM`) | `/api/v1/pnl` |
 
 Every tool except `list_stores` also takes `store` (a store id). Each tool returns its JSON as text and as `structuredContent`. Tool errors (for example a bad range) come back as results with `isError: true`, so the model can correct itself.
 

@@ -261,6 +261,14 @@ export const orders = pgTable(
     taxesIncluded: boolean("taxes_included").notNull().default(false),
     totalPrice: money("total_price").notNull(),
     test: boolean("test").notNull().default(false),
+    /** Shopify totalWeight in grams; null for orders synced before v0.5 (re-read them from Cost rules). */
+    weightGrams: integer("weight_grams"),
+    /** Ship-to country code (ISO 3166-1 alpha-2). No other part of the address is stored. */
+    shipCountry: text("ship_country"),
+    /** Sales channel: the app that created the order ("Online Store", "Point of Sale", "TikTok"), else Shopify's sourceName. */
+    salesChannel: text("sales_channel"),
+    /** Carrier of the first shipping line (its source or carrier identifier). */
+    shippingCarrier: text("shipping_carrier"),
   },
   (t) => [
     primaryKey({ columns: [t.storeId, t.id] }),
@@ -391,6 +399,79 @@ export const cogsLedger = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.storeId, t.variantId, t.effectiveFrom] })],
+);
+
+export const COST_RULE_KINDS = ["shipping", "packaging", "pick", "gateway", "channel"] as const;
+
+/**
+ * Cost rules: shipping by zone, weight and carrier, packaging, pick fees, gateway and channel fees.
+ * Precedence and maths: src/lib/metrics/cost-rules.ts and docs/cost-rules.md. Amounts in cents.
+ * `importKey` is set on rows imported from a rate table CSV; re-importing the same row updates it.
+ */
+export const costRules = pgTable(
+  "cost_rules",
+  {
+    id: serial("id").primaryKey(),
+    storeId: storeId(),
+    kind: text("kind", { enum: COST_RULE_KINDS }).notNull(),
+    name: text("name").notNull(),
+    priority: integer("priority").notNull().default(100),
+    effectiveFrom: date("effective_from"),
+    effectiveTo: date("effective_to"),
+    countries: jsonb("countries").$type<string[]>().notNull().default([]),
+    methods: jsonb("methods").$type<string[]>().notNull().default([]),
+    channels: jsonb("channels").$type<string[]>().notNull().default([]),
+    gateways: jsonb("gateways").$type<string[]>().notNull().default([]),
+    minGrams: integer("min_grams"),
+    maxGrams: integer("max_grams"),
+    fixedCents: integer("fixed_cents").notNull().default(0),
+    perKgCents: integer("per_kg_cents").notNull().default(0),
+    perItemCents: integer("per_item_cents").notNull().default(0),
+    percent: numeric("percent", { precision: 7, scale: 4, mode: "number" }).notNull().default(0),
+    importKey: text("import_key"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("cost_rules_store_idx").on(t.storeId, t.kind), uniqueIndex("cost_rules_import_uq").on(t.storeId, t.importKey)],
+);
+
+export const EXPENSE_KINDS = ["fixed", "ad_spend_pct", "revenue_pct"] as const;
+export const EXPENSE_RECURRENCES = ["once", "weekly", "monthly", "yearly"] as const;
+
+/** Dated expenses: one-off or recurring amounts, agency fees as % of ad spend, or % of revenue. Counted with fixed costs. */
+export const expenses = pgTable(
+  "expenses",
+  {
+    id: serial("id").primaryKey(),
+    storeId: storeId(),
+    name: text("name").notNull(),
+    kind: text("kind", { enum: EXPENSE_KINDS }).notNull().default("fixed"),
+    amount: money("amount").notNull().default(0),
+    percent: numeric("percent", { precision: 7, scale: 4, mode: "number" }).notNull().default(0),
+    recurrence: text("recurrence", { enum: EXPENSE_RECURRENCES }).notNull().default("monthly"),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date"),
+    /** For % of ad spend: one channel only (meta, google, …); null for every channel. */
+    channel: text("channel"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("expenses_store_idx").on(t.storeId)],
+);
+
+/**
+ * Carrier cost per order from a CSV (a 3PL or label invoice). One row per order: importing the
+ * same file again replaces the amounts, it never adds to them.
+ */
+export const orderCostOverrides = pgTable(
+  "order_cost_overrides",
+  {
+    storeId: storeId(),
+    orderId: text("order_id").notNull(),
+    shippingCost: money("shipping_cost").notNull(),
+    source: text("source").notNull().default("csv"),
+    importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.storeId, t.orderId] })],
 );
 
 export const CHANNEL_KINDS = ["email", "slack", "discord", "telegram"] as const;
@@ -532,3 +613,5 @@ export type User = typeof users.$inferSelect;
 export type SyncRun = typeof syncRuns.$inferSelect;
 export type PixelSettings = typeof pixelSettings.$inferSelect;
 export type PixelEvent = typeof pixelEvents.$inferSelect;
+export type CostRuleRow = typeof costRules.$inferSelect;
+export type ExpenseRow = typeof expenses.$inferSelect;

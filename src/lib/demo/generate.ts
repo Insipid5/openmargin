@@ -5,6 +5,7 @@
  * campaigns with plausible ROAS. Same seed + same end day ⇒ identical data.
  */
 import { addDays, eachDay } from "@/lib/metrics/dates";
+import { COUNTRY_GROUPS, type CostRule, type Expense } from "@/lib/metrics/cost-rules";
 import type { DayKey } from "@/lib/metrics/types";
 
 export const DEMO_TIMEZONE = "America/New_York";
@@ -294,6 +295,33 @@ const TEA_CAMPAIGNS: DemoCampaign[] = [
   },
 ];
 
+/** Shipping weight per SKU in grams (product plus its own packaging), for the demo's weight-based rates. */
+export const DEMO_GRAMS: Record<string, number> = {
+  "CBK-BLK": 1400,
+  "CBK-WHT": 1400,
+  "POS-01": 900,
+  "GRD-STL": 2600,
+  "GRD-WAL": 2700,
+  "KET-STV": 1100,
+  "KET-ELC": 1500,
+  "SMP-3": 800,
+  "SMP-6": 1550,
+  "FLT-100": 150,
+  "TMB-SGE": 450,
+  "TMB-CHR": 450,
+  "SCL-01": 600,
+  "TEA-SEN": 140,
+  "MAT-SET": 650,
+  "MAT-REF": 90,
+  "POT-08": 1800,
+  "TEA-EGR": 300,
+  "TFB-100": 60,
+};
+
+/** A cost rule of a demo store, dated in days after the demo's first day (null: open). */
+export type DemoRule = Omit<CostRule, "id" | "effectiveFrom" | "effectiveTo"> & { from?: number; to?: number };
+export type DemoExpense = Omit<Expense, "id" | "startDate" | "endDate"> & { from: number; to?: number };
+
 export interface DemoProfile {
   name: string;
   currency: string;
@@ -314,6 +342,14 @@ export interface DemoProfile {
   /** Ad budget relative to the coffee store's blended ROAS target (1 = same). */
   adScale: number;
   settings: DemoData["settings"];
+  /** Ship-to countries with weights; the first is home. */
+  countries: readonly (readonly [string, number])[];
+  /** Carrier per shipping method at home, and abroad. */
+  carriers: { home: Record<string, string>; abroad: string };
+  /** Share of orders from a marketplace channel (name) beside the online store. */
+  marketplace: { channel: string; share: number } | null;
+  costRules: DemoRule[];
+  expenses: DemoExpense[];
 }
 
 /**
@@ -357,6 +393,10 @@ export interface DemoData {
     financialStatus: string;
     gateway: string;
     shippingMethod: string;
+    weightGrams: number;
+    shipCountry: string;
+    salesChannel: string;
+    shippingCarrier: string;
     grossSales: number;
     discounts: number;
     shippingCharged: number;
@@ -381,6 +421,9 @@ export interface DemoData {
   }[];
   refunds: { id: string; orderId: string; createdAt: Date; amount: number; tax: number; lines: { lineId: string; quantity: number }[] }[];
   cogsLedger: { variantId: string; effectiveFrom: string; unitCost: number; source: "shopify" | "manual" | "csv" }[];
+  /** Cost rules and expenses, dated within the demo. */
+  costRules: Omit<CostRule, "id">[];
+  expenses: Omit<Expense, "id">[];
   manualAdSpend: { date: string; channel: "google" | "tiktok"; spend: number; conversions: number; conversionValue: number }[];
   adInsights: {
     date: string;
@@ -448,9 +491,44 @@ export const COFFEE_PROFILE: DemoProfile = {
     fulfilmentCostPerOrder: 2.75,
     shippingRates: { Standard: 5.4, "Free shipping": 5.4, Express: 11.9 },
     shippingCostFromCharged: true,
-    monthlyFixedCosts: 11_800,
+    // Fixed costs live in the expenses ledger below.
+    monthlyFixedCosts: 0,
     defaultCogsPercent: 30,
   },
+  countries: [
+    ["US", 88],
+    ["CA", 7],
+    ["GB", 3],
+    ["AU", 2],
+  ],
+  carriers: { home: { Standard: "USPS", "Free shipping": "USPS", Express: "UPS" }, abroad: "DHL Express" },
+  marketplace: { channel: "TikTok", share: 0.05 },
+  costRules: [
+    // US ground by weight band; the 0–1 kg rate went up on day 150 (a dated rule, older orders keep the old rate).
+    { kind: "shipping", name: "USPS Ground 0–1 kg", priority: 100, countries: ["US"], methods: ["USPS"], channels: [], gateways: [], minGrams: 0, maxGrams: 1000, fixedCents: 510, perKgCents: 0, perItemCents: 0, percent: 0, to: 149 },
+    { kind: "shipping", name: "USPS Ground 0–1 kg (2026 rates)", priority: 100, countries: ["US"], methods: ["USPS"], channels: [], gateways: [], minGrams: 0, maxGrams: 1000, fixedCents: 535, perKgCents: 0, perItemCents: 0, percent: 0, from: 150 },
+    { kind: "shipping", name: "USPS Ground 1–2 kg", priority: 100, countries: ["US"], methods: ["USPS"], channels: [], gateways: [], minGrams: 1000, maxGrams: 2000, fixedCents: 640, perKgCents: 0, perItemCents: 0, percent: 0 },
+    { kind: "shipping", name: "USPS Ground 2–5 kg", priority: 100, countries: ["US"], methods: ["USPS"], channels: [], gateways: [], minGrams: 2000, maxGrams: 5000, fixedCents: 520, perKgCents: 110, perItemCents: 0, percent: 0 },
+    { kind: "shipping", name: "USPS Ground 5–30 kg", priority: 100, countries: ["US"], methods: ["USPS"], channels: [], gateways: [], minGrams: 5000, maxGrams: 30000, fixedCents: 690, perKgCents: 120, perItemCents: 0, percent: 0 },
+    { kind: "shipping", name: "UPS 2nd Day Air", priority: 100, countries: ["US"], methods: ["UPS"], channels: [], gateways: [], minGrams: null, maxGrams: null, fixedCents: 1090, perKgCents: 140, perItemCents: 0, percent: 0 },
+    { kind: "shipping", name: "DHL Express zone 1", priority: 100, countries: ["CA"], methods: ["DHL"], channels: [], gateways: [], minGrams: null, maxGrams: null, fixedCents: 1450, perKgCents: 310, perItemCents: 0, percent: 0 },
+    { kind: "shipping", name: "DHL Express zone 2", priority: 100, countries: ["GB", ...COUNTRY_GROUPS.EU!], methods: ["DHL"], channels: [], gateways: [], minGrams: null, maxGrams: null, fixedCents: 1980, perKgCents: 440, perItemCents: 0, percent: 0 },
+    // No rule for Australia: those orders fall back to the shipping rate in settings and show on Data health.
+    { kind: "packaging", name: "Mailer box + filler", priority: 100, countries: [], methods: [], channels: [], gateways: [], minGrams: null, maxGrams: null, fixedCents: 120, perKgCents: 0, perItemCents: 0, percent: 0 },
+    { kind: "pick", name: "3PL pick fee", priority: 100, countries: [], methods: [], channels: [], gateways: [], minGrams: null, maxGrams: null, fixedCents: 0, perKgCents: 0, perItemCents: 45, percent: 0 },
+    { kind: "gateway", name: "Shopify Payments (Basic, US)", priority: 100, countries: [], methods: [], channels: [], gateways: ["shopify_payments"], minGrams: null, maxGrams: null, fixedCents: 30, perKgCents: 0, perItemCents: 0, percent: 2.9 },
+    { kind: "gateway", name: "PayPal", priority: 100, countries: [], methods: [], channels: [], gateways: ["paypal"], minGrams: null, maxGrams: null, fixedCents: 49, perKgCents: 0, perItemCents: 0, percent: 3.49 },
+    { kind: "gateway", name: "Klarna", priority: 100, countries: [], methods: [], channels: [], gateways: ["klarna"], minGrams: null, maxGrams: null, fixedCents: 30, perKgCents: 0, perItemCents: 0, percent: 5.99 },
+    { kind: "channel", name: "TikTok Shop commission", priority: 100, countries: [], methods: [], channels: ["TikTok"], gateways: [], minGrams: null, maxGrams: null, fixedCents: 30, perKgCents: 0, perItemCents: 0, percent: 6 },
+  ],
+  expenses: [
+    { name: "Salaries", kind: "fixed", amount: 8400, percent: 0, recurrence: "monthly", from: 0, channel: null },
+    { name: "Warehouse rent", kind: "fixed", amount: 2100, percent: 0, recurrence: "monthly", from: 0, channel: null },
+    { name: "Shopify plan and apps", kind: "fixed", amount: 380, percent: 0, recurrence: "monthly", from: 0, channel: null },
+    { name: "Business insurance", kind: "fixed", amount: 960, percent: 0, recurrence: "yearly", from: 0, channel: null },
+    { name: "Product photo shoot", kind: "fixed", amount: 1200, percent: 0, recurrence: "once", from: 120, channel: null },
+    { name: "Meta ads agency (5% of Meta spend)", kind: "ad_spend_pct", amount: 0, percent: 5, recurrence: "monthly", from: 90, channel: "meta" },
+  ],
 };
 
 /** The tea store (store 2 of the demo): EUR, VAT included, about a sixth of the coffee store's orders. */
@@ -478,9 +556,32 @@ export const TEA_PROFILE: DemoProfile = {
     fulfilmentCostPerOrder: 1.9,
     shippingRates: { Standard: 4.2, "Free shipping": 4.2, Express: 8.5 },
     shippingCostFromCharged: true,
-    monthlyFixedCosts: 500,
+    monthlyFixedCosts: 0,
     defaultCogsPercent: 30,
   },
+  countries: [
+    ["DE", 70],
+    ["AT", 14],
+    ["CH", 9],
+    ["NL", 7],
+  ],
+  carriers: { home: { Standard: "DHL Paket", "Free shipping": "DHL Paket", Express: "DHL Express" }, abroad: "DHL Paket" },
+  marketplace: null,
+  costRules: [
+    { kind: "shipping", name: "DHL Paket DE", priority: 100, countries: ["DE"], methods: ["DHL Paket"], channels: [], gateways: [], minGrams: null, maxGrams: 5000, fixedCents: 410, perKgCents: 0, perItemCents: 0, percent: 0 },
+    { kind: "shipping", name: "DHL Paket EU zone 1", priority: 100, countries: ["AT", "NL"], methods: ["DHL Paket"], channels: [], gateways: [], minGrams: null, maxGrams: 5000, fixedCents: 890, perKgCents: 0, perItemCents: 0, percent: 0 },
+    { kind: "shipping", name: "DHL Paket CH (customs)", priority: 100, countries: ["CH"], methods: ["DHL"], channels: [], gateways: [], minGrams: null, maxGrams: null, fixedCents: 1590, perKgCents: 0, perItemCents: 0, percent: 0 },
+    { kind: "shipping", name: "DHL Express DE", priority: 100, countries: ["DE"], methods: ["DHL Express"], channels: [], gateways: [], minGrams: null, maxGrams: null, fixedCents: 790, perKgCents: 0, perItemCents: 0, percent: 0 },
+    { kind: "packaging", name: "Tea tin mailer", priority: 100, countries: [], methods: [], channels: [], gateways: [], minGrams: null, maxGrams: null, fixedCents: 85, perKgCents: 0, perItemCents: 0, percent: 0 },
+    { kind: "gateway", name: "Shopify Payments", priority: 100, countries: [], methods: [], channels: [], gateways: ["shopify_payments"], minGrams: null, maxGrams: null, fixedCents: 25, perKgCents: 0, perItemCents: 0, percent: 1.5 },
+    { kind: "gateway", name: "PayPal", priority: 100, countries: [], methods: [], channels: [], gateways: ["paypal"], minGrams: null, maxGrams: null, fixedCents: 35, perKgCents: 0, perItemCents: 0, percent: 2.49 },
+    { kind: "gateway", name: "Klarna", priority: 100, countries: [], methods: [], channels: [], gateways: ["klarna"], minGrams: null, maxGrams: null, fixedCents: 35, perKgCents: 0, perItemCents: 0, percent: 2.99 },
+  ],
+  expenses: [
+    { name: "Studio rent", kind: "fixed", amount: 420, percent: 0, recurrence: "monthly", from: 0, channel: null },
+    { name: "Shopify plan", kind: "fixed", amount: 36, percent: 0, recurrence: "monthly", from: 0, channel: null },
+    { name: "Accountant", kind: "fixed", amount: 540, percent: 0, recurrence: "yearly", from: 0, channel: null },
+  ],
 };
 
 export function generateDemoData(endDay: DayKey, seed = 20261127, profile: DemoProfile = COFFEE_PROFILE): DemoData {
@@ -612,6 +713,13 @@ export function generateDemoData(endDay: DayKey, seed = 20261127, profile: DemoP
         ["paypal", 16],
         ["klarna", 6],
       ] as const);
+      // Country, channel and weight come from a hash of the order number: no PRNG draws, so the rest of the demo is unchanged.
+      const h = (k: number) => (((orderNumber * 2654435761 + k * 40503) >>> 0) % 10_000) / 10_000;
+      const country = pickWeighted(P.countries, h(1));
+      const abroad = country !== P.countries[0]![0];
+      const carrier = abroad ? P.carriers.abroad : (P.carriers.home[method] ?? P.carriers.abroad);
+      const salesChannel = P.marketplace && h(2) < P.marketplace.share ? P.marketplace.channel : "Online Store";
+      const weightGrams = 150 + lines.reduce((n, l) => n + (DEMO_GRAMS[l.sku] ?? 500) * l.quantity, 0);
 
       // Refunds: some units come back 4–21 days later.
       let refundStatus = "PAID";
@@ -644,6 +752,10 @@ export function generateDemoData(endDay: DayKey, seed = 20261127, profile: DemoP
         financialStatus: refundStatus,
         gateway,
         shippingMethod: method,
+        weightGrams,
+        shipCountry: country,
+        salesChannel,
+        shippingCarrier: carrier,
         grossSales: r2(gross),
         discounts: r2(discountTotal),
         shippingCharged: shipping,
@@ -705,8 +817,11 @@ export function generateDemoData(endDay: DayKey, seed = 20261127, profile: DemoP
     }
   });
 
+  const dated = (from: number | undefined) => (from === undefined ? null : addDays(startDay, from));
   return {
     settings: P.settings,
+    costRules: P.costRules.map(({ from, to, ...r }) => ({ ...r, effectiveFrom: dated(from), effectiveTo: dated(to) })),
+    expenses: P.expenses.map(({ from, to, ...e }) => ({ ...e, startDate: addDays(startDay, from), endDate: dated(to) })),
     products,
     variants,
     customers,
@@ -722,6 +837,13 @@ export function generateDemoData(endDay: DayKey, seed = 20261127, profile: DemoP
       ]),
     ),
   };
+}
+
+function pickWeighted<T>(items: readonly (readonly [T, number])[], u: number): T {
+  const total = items.reduce((n, [, w]) => n + w, 0);
+  let r = u * total;
+  for (const [item, w] of items) if ((r -= w) < 0) return item;
+  return items[items.length - 1]![0];
 }
 
 /** Discount of the demo's guaranteed loss order: below every product's cost share, so it loses money before ads. */

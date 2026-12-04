@@ -42,7 +42,12 @@ export interface ShopifyOrderNode {
   totalTaxSet: MoneySet | null;
   totalPriceSet: MoneySet;
   customer: { id: string; orders?: Connection<{ createdAt: string }> } | null;
-  shippingLines: Connection<{ title: string }>;
+  /** Grams, as a string (UnsignedInt64). */
+  totalWeight?: string | number | null;
+  sourceName?: string | null;
+  app?: { name: string | null } | null;
+  shippingAddress?: { countryCodeV2: string | null } | null;
+  shippingLines: Connection<{ title: string; source?: string | null }>;
   transactions: { kind: string; status: string; gateway: string | null }[];
   lineItems: Connection<ShopifyLineItemNode>;
   refunds: { id: string }[];
@@ -116,6 +121,10 @@ export interface ParsedOrder {
     taxesIncluded: boolean;
     totalPrice: number;
     test: boolean;
+    weightGrams: number | null;
+    shipCountry: string | null;
+    salesChannel: string | null;
+    shippingCarrier: string | null;
   };
   lines: ParsedLine[];
   /** Line items beyond the first page; fetch them with ORDER_LINES_QUERY from this cursor. */
@@ -132,6 +141,31 @@ function primaryGateway(node: ShopifyOrderNode): string | null {
     (t) => (t.kind === "SALE" || t.kind === "CAPTURE" || t.kind === "AUTHORIZATION") && t.status === "SUCCESS",
   );
   return tx?.gateway ?? node.paymentGatewayNames[0] ?? null;
+}
+
+const SOURCE_NAMES: Record<string, string> = { web: "Online Store", pos: "Point of Sale", shopify_draft_order: "Draft Orders", iphone: "Shopify mobile", android: "Shopify mobile" };
+
+/** The app that created the order ("Online Store", "TikTok", "Amazon"), else a readable sourceName. */
+export function salesChannelOf(node: Pick<ShopifyOrderNode, "app" | "sourceName">): string | null {
+  const app = node.app?.name?.trim();
+  if (app) return app.slice(0, 80);
+  const src = node.sourceName?.trim();
+  if (!src) return null;
+  return (SOURCE_NAMES[src] ?? src).slice(0, 80);
+}
+
+/** Carrier from the shipping line's source ("usps", "dhl-express"); "shopify" means a custom rate with no carrier. */
+export function carrierOf(line: { source?: string | null } | undefined): string | null {
+  const src = line?.source?.trim();
+  if (!src || src.toLowerCase() === "shopify") return null;
+  return src.slice(0, 80);
+}
+
+/** Shopify's totalWeight (grams, UnsignedInt64 as a string); null when absent. 0 counts as unknown only when the order has no shipping. */
+export function weightOf(node: Pick<ShopifyOrderNode, "totalWeight">): number | null {
+  if (node.totalWeight === undefined || node.totalWeight === null || node.totalWeight === "") return null;
+  const n = Number(node.totalWeight);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
 }
 
 export function parseLineItem(orderId: string, li: ShopifyLineItemNode): ParsedLine {
@@ -178,6 +212,10 @@ export function parseOrder(node: ShopifyOrderNode): ParsedOrder {
       taxesIncluded: Boolean(node.taxesIncluded),
       totalPrice: amount(node.totalPriceSet),
       test: node.test,
+      weightGrams: weightOf(node),
+      shipCountry: node.shippingAddress?.countryCodeV2?.toUpperCase() ?? null,
+      salesChannel: salesChannelOf(node),
+      shippingCarrier: carrierOf(node.shippingLines.nodes[0]),
     },
     lines,
     moreLines: more,

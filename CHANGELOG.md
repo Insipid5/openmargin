@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased: cost rules and the monthly P&L
+
+See docs/cost-rules.md.
+
+- **Cost rules** (Setup › Cost rules): shipping by ship-to country, weight band and carrier or method (fixed + per kg + per item), packaging per order, pick fee per item, payment fee per gateway (% + fixed; one-click Shopify Payments rates for US, UK, CA and AU from Shopify's pricing pages, checked 4 Dec 2026), sales-channel commission (% of net revenue ex tax + fixed). Start and end dates; deterministic precedence (imported per-order cost › priority › specificity › later start › lower id › simple settings); amounts in integer cents.
+- Every order receipt shows one line per cost with the rule that produced it; Order facts show carrier, country, weight and channel.
+- **Test this rule**: the orders a rule would decide and the change in the last 30 days' net profit, before saving (read-only, works in the demo).
+- Orders no rule matched use the simple settings and are listed on Data health and Cost rules, never costed at zero.
+- Idempotent imports: a shipping rate table CSV (keyed rows: a re-import updates, never adds; export in the same format) and a per-order shipping cost CSV (one amount per order). Tests import the same file twice.
+- **Expenses**: one-off, weekly, monthly or yearly amounts (prorated over the real days of the month or year), % of ad spend (agency fee, all channels or one), % of net revenue. Counted in fixed costs.
+- **Monthly P&L** (Reports): every line of one month, tax collected and refunded per ship-to country, print to PDF, and CSV downloads: plain table, QuickBooks Online journal, Xero manual journal (balanced against a clearing account). Layouts follow the documented import templates; not yet imported into a live company.
+- Shopify sync reads `totalWeight`, the ship-to country code (no other address field), the sales channel and the shipping line's carrier. Without protected customer data access to addresses, orders are read without the country and Connections says how to enable it. **Re-read order details** fills these in for orders synced earlier.
+- API: `GET /api/v1/cost-rules`, `GET /api/v1/pnl` (JSON or `?format=plain|quickbooks|xero`); MCP tools `get_cost_rules` and `get_monthly_pnl`.
+- Demo: both stores cost orders with rules (weight bands, a dated rate increase, a TikTok Shop commission, an agency fee, rent and salaries as expenses); Australian orders of the coffee store have no rule on purpose and show on Data health.
+- Migration `0008_cost_rules` adds `cost_rules`, `expenses`, `order_cost_overrides` and four order columns.
+
 ## 0.4.0 (2026-12-08, planned launch day; tag `v0.4.0` when it is published)
 
 Launch review round 4 and the first live test:

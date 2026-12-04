@@ -198,3 +198,21 @@
     line-height: 1;
   }
 }
+
+/* Printing (the monthly P&L is printed or saved as PDF from the browser): only the page content. */
+@media print {
+  [data-shell="side"],
+  [data-shell="topbar"],
+  [data-print-hide] {
+    display: none !important;
+  }
+  #main {
+    padding: 0 !important;
+  }
+  [data-print-table] {
+    break-inside: auto;
+  }
+  [data-print-table] tr {
+    break-inside: avoid;
+  }
+}

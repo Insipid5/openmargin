@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DateRangePicker } from "@/components/shell/date-range-picker";
+import { CostRuleHealth } from "@/components/cost-rule-health";
 import { PixelWarnings } from "@/components/pixel-warnings";
 import { PageHeader } from "@/components/shell/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -7,6 +8,7 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { pixelHealth } from "@/lib/attribution/data";
 import { pixelWarnings } from "@/lib/attribution/health";
 import { requireViewer } from "@/lib/auth";
+import { unmatchedCostOrders } from "@/lib/cost-rules-data";
 import { loadFacts, requireStoreData, syncHealth, variantsWithoutCost } from "@/lib/data";
 import { integer, money } from "@/lib/format";
 import { reconcileDays, unmatchedSpend } from "@/lib/metrics";
@@ -23,7 +25,7 @@ export default async function DataHealthPage({ searchParams }: { searchParams: S
   await requireViewer();
   await requireStoreData();
   const range = await rangeFromParams(searchParams);
-  const [facts, syncs, missing, pixel] = await Promise.all([loadFacts(range), syncHealth(), variantsWithoutCost(30), pixelHealth()]);
+  const [facts, syncs, missing, pixel, costRules] = await Promise.all([loadFacts(range), syncHealth(), variantsWithoutCost(30), pixelHealth(), unmatchedCostOrders(range)]);
   const pixelIssues = pixelWarnings(pixel);
   const c = facts.settings.currency;
   const reconcile = reconcileDays(facts.orders, facts.refunds);
@@ -43,6 +45,7 @@ export default async function DataHealthPage({ searchParams }: { searchParams: S
       />
       <div className="grid gap-4">
         <PixelWarnings warnings={pixelIssues} title="Pixel" />
+        <CostRuleHealth report={costRules} />
         <Panel>
           <PanelHeader title="Syncs" description={`A source is stale when it has not synced for ${STALE_HOURS} hours. Failures are counted over the last 7 days.`} />
           <div className="overflow-x-auto">

@@ -10,9 +10,9 @@ import { getPseudonymKey, pseudonymiseCustomerId, shopifyCustomerGid } from "@/l
  */
 
 /** Tables holding data copied from Shopify and Meta or derived from it, children first. */
-const STORE_TABLES = [t.pixelEvents, t.orderLines, t.refunds, t.orders, t.customers, t.cogsLedger, t.variants, t.products, t.adInsights, t.manualAdSpend, t.syncRuns, t.notificationLog] as const;
+const STORE_TABLES = [t.pixelEvents, t.orderLines, t.refunds, t.orders, t.customers, t.cogsLedger, t.variants, t.products, t.adInsights, t.manualAdSpend, t.syncRuns, t.notificationLog, t.orderCostOverrides] as const;
 /** Credentials, destinations and configuration. */
-const ACCOUNT_TABLES = [t.connections, t.notificationChannels, t.alertRules, t.pixelSettings] as const;
+const ACCOUNT_TABLES = [t.connections, t.notificationChannels, t.alertRules, t.pixelSettings, t.costRules, t.expenses] as const;
 
 /**
  * Deletes every synced record of one store and, with `everything`, also its
