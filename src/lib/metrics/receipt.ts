@@ -1,5 +1,5 @@
-import { paymentFee, shippingCost } from "./core";
 import { COST_SOURCE_LABEL, type ResolvedCost } from "./cogs";
+import { orderCosts, type CostLine } from "./cost-rules";
 import type { CostSettings, DayKey } from "./types";
 
 export interface ReceiptOrder {
@@ -13,6 +13,11 @@ export interface ReceiptOrder {
   totalPrice: number;
   gateway: string | null;
   shippingMethod: string | null;
+  weightGrams?: number | null;
+  country?: string | null;
+  channel?: string | null;
+  carrier?: string | null;
+  shippingOverride?: number | null;
 }
 
 export interface ReceiptLineItem {
@@ -39,6 +44,8 @@ export interface ReceiptLine {
   value: number;
   detail?: string;
   kind: "add" | "subtract" | "subtotal";
+  /** The cost rule that produced this line (cost rule lines only). */
+  ruleId?: number | null;
 }
 
 export interface OrderReceipt {
@@ -48,6 +55,10 @@ export interface OrderReceipt {
   contributionBeforeAds: number;
   adShare: number;
   profitAfterAds: number;
+  /** The cost lines with the rule behind each (shipping, packaging, pick fee, payment fee, channel fee). */
+  costLines: CostLine[];
+  /** Cost kinds where rules existed but none matched this order. */
+  unmatched: string[];
 }
 
 const f2 = (n: number) => n.toFixed(2);
@@ -90,26 +101,26 @@ export function orderReceipt(
     });
   }
 
-  const ship = shippingCost(order, s);
-  const rate = order.shippingMethod && Object.hasOwn(s.shippingRates, order.shippingMethod) ? s.shippingRates[order.shippingMethod] : undefined;
-  lines.push({
-    key: "shipping",
-    label: "Shipping & fulfilment",
-    value: -ship,
-    kind: "subtract",
-    detail: `${rate !== undefined ? `${order.shippingMethod} rate ${f2(rate)}` : s.shippingCostFromCharged ? `shipping charged ${f2(order.shippingCharged)}` : "no carrier cost"} + fulfilment ${f2(s.fulfilmentCostPerOrder)}`,
-  });
-
-  const fee = paymentFee(order, s);
-  const override = order.gateway && Object.hasOwn(s.gatewayFees, order.gateway) ? s.gatewayFees[order.gateway] : undefined;
-  const rule = override ?? { percent: s.paymentFeePercent, fixed: s.paymentFeeFixed };
-  lines.push({
-    key: "fees",
-    label: "Payment fee",
-    value: -fee,
-    kind: "subtract",
-    detail: `${order.gateway ?? "default"}: ${rule.percent}% × ${f2(order.totalPrice)} + ${f2(rule.fixed)}${override ? "" : " (default rule)"}`,
-  });
+  const units = items.reduce((n, l) => n + l.quantity, 0);
+  const costs = orderCosts({ ...order, units }, s);
+  const ship = costs.shipping;
+  const fee = costs.gatewayFee + costs.channelFee;
+  const simple = costs.lines.every((l) => l.ruleId === null && l.source !== "override");
+  if (simple) {
+    // No cost rules apply: one shipping line and one fee line, as before rules existed.
+    const shipLines = costs.lines.filter((l) => l.key.startsWith("shipping:"));
+    lines.push({
+      key: "shipping",
+      label: "Shipping & fulfilment",
+      value: -ship,
+      kind: "subtract",
+      detail: shipLines.map((l) => l.detail.replace(/ \(settings\)/g, "")).join(" + "),
+    });
+    const gw = costs.lines.find((l) => l.key === "fees:gateway")!;
+    lines.push({ key: "fees", label: "Payment fee", value: -fee, kind: "subtract", detail: gw.detail.replace(" (settings)", "") });
+  } else {
+    for (const l of costs.lines) lines.push({ key: l.key, label: l.label, value: -l.amount, kind: "subtract", detail: l.detail, ruleId: l.ruleId });
+  }
 
   const contributionBeforeAds = netRevenue - cogs - ship - fee;
   lines.push({ key: "contribution", label: "Contribution before ads", value: contributionBeforeAds, kind: "subtotal" });
@@ -123,5 +134,5 @@ export function orderReceipt(
   });
   const profitAfterAds = contributionBeforeAds - adShare;
   lines.push({ key: "profit", label: "Profit after ads", value: profitAfterAds, kind: "subtotal", detail: "Before fixed costs" });
-  return { lines, netRevenue, cogs, contributionBeforeAds, adShare, profitAfterAds };
+  return { lines, netRevenue, cogs, contributionBeforeAds, adShare, profitAfterAds, costLines: costs.lines, unmatched: costs.unmatched };
 }

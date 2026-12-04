@@ -6,6 +6,7 @@ import { logoutAction } from "@/app/auth-actions";
 import { ThemeQuickSwitch } from "@/components/theme/theme-switch";
 import { isDemo, requireViewer } from "@/lib/auth";
 import { listSyncRuns, settingsFor } from "@/lib/data";
+import { prefsFor } from "@/lib/prefs";
 import { currentStoreId, visibleStores } from "@/lib/stores";
 import { isMetaTokenError } from "@/lib/meta/client";
 import { relativeTime } from "@/lib/format";
@@ -19,6 +20,7 @@ export async function Sidebar() {
   const demo = isDemo();
   const viewer = await requireViewer();
   const [runs, stores, currentId] = await Promise.all([listSyncRuns(10), visibleStores(), currentStoreId()]);
+  const prefs = await prefsFor(currentId);
   const switcher = await Promise.all(stores.map(async (s) => ({ id: s.id, name: s.name, currency: (await settingsFor(s.id)).currency })));
   const owner = viewer.role === "owner" && !demo;
   const last = runs[0];
@@ -47,7 +49,7 @@ export async function Sidebar() {
       </Suspense>
 
       <Suspense>
-        <Nav stores={owner || demo} team={owner} account={viewer.kind === "user"} />
+        <Nav stores={owner || demo} team={owner} account={viewer.kind === "user"} home={prefs.homePage} />
       </Suspense>
 
       <div className="mt-auto grid gap-3.5">

@@ -18,6 +18,8 @@ export interface DigestInput {
   bottomProduct?: { title: string; grossProfit: number } | null;
   losingCampaign?: { name: string; spend: number; estimatedProfit: number | null } | null;
   alerts: TriggeredAlert[];
+  /** Month to date against the monthly profit goal (the Today screen's line); absent without a goal. */
+  goalLine?: string | null;
 }
 
 const WIDTH = 44;
@@ -29,6 +31,20 @@ export function fmtMoney(n: number, currency: string): string {
 
 function row(label: string, value: string): string {
   return `${label}${" ".repeat(Math.max(1, WIDTH - label.length - value.length))}${value}`;
+}
+
+/** Breaks a sentence into lines of at most `width` characters, at spaces. */
+function wrap(text: string, width: number): string[] {
+  const out: string[] = [];
+  let line = "";
+  for (const word of text.split(" ")) {
+    if (line && line.length + 1 + word.length > width) {
+      out.push(line);
+      line = word;
+    } else line = line ? `${line} ${word}` : word;
+  }
+  if (line) out.push(line);
+  return out;
 }
 
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -62,6 +78,7 @@ export function buildDigest(input: DigestInput): string {
   }
   const x = (v: number | null) => (v === null ? "n/a" : `${v.toFixed(2)}x`);
   lines.push(`Orders ${s.orders} · MER ${x(s.mer)} · break-even ${x(s.breakEvenRoas)}`);
+  if (input.goalLine) lines.push("", ...wrap(`Goal: ${input.goalLine}`, WIDTH));
   const extras: string[] = [];
   if (input.topProduct) extras.push(row(`Top: ${cut(input.topProduct.title, 26)}`, m(input.topProduct.grossProfit)));
   if (input.bottomProduct) extras.push(row(`Bottom: ${cut(input.bottomProduct.title, 23)}`, m(input.bottomProduct.grossProfit)));

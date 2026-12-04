@@ -1,9 +1,16 @@
 /**
  * Railway public GraphQL API (https://backboard.railway.com/graphql/v2), only the calls cloud
- * control needs. Mutation names and inputs were checked against the live schema by
- * introspection on 2026-12-03 (serviceCreate, serviceConnect, serviceInstanceUpdate,
- * serviceInstanceDeployV2, serviceDomainCreate, variableCollectionUpsert, volumeCreate,
- * volumeDelete, serviceDelete, projectToken, variables, domains).
+ * control needs. Every request shape is recorded in test/fixtures/railway-calls.json and checked
+ * against test/fixtures/railway-schema.json, an extract of the live schema (introspection of
+ * backboard.railway.com/graphql/v2 on 2026-12-03).
+ *
+ * Auth: a project token goes in the Project-Access-Token header and is pinned to ONE environment,
+ * so every call here is environment-scoped (takes environmentId). In particular a source is set
+ * with serviceInstanceUpdate(environmentId, input.source) plus a deployment trigger for the
+ * branch, not with serviceConnect, which has no environmentId and acts on the service in every
+ * environment. (Production 2026-12-03: every provision attempt failed after the volume step and
+ * the database service never got a source, while the environment-scoped serviceInstanceUpdate on
+ * the same service had applied.) serviceConnect is only a fallback, for workspace/account tokens.
  */
 import type { Logger } from "./log.js";
 
@@ -21,14 +28,15 @@ export interface RailwayApi {
   /** Creates a service with no source (nothing deploys until connectService). */
   createService(name: string, variables: Record<string, string>): Promise<string>;
   updateInstance(serviceId: string, input: Record<string, unknown>): Promise<void>;
+  /** Sets the service's source in the target environment (idempotent). Does not deploy. */
   connectService(serviceId: string, source: { repo: string; branch: string } | { image: string }): Promise<void>;
   createVolume(serviceId: string, mountPath: string, region: string): Promise<string>;
   deploy(serviceId: string): Promise<void>;
   serviceDomains(serviceId: string): Promise<{ id: string; domain: string }[]>;
   createDomain(serviceId: string, targetPort: number): Promise<{ id: string; domain: string }>;
   upsertVariables(serviceId: string, variables: Record<string, string>, skipDeploys: boolean): Promise<void>;
-  /** Rendered values. Callers must never log the result. */
-  getVariables(serviceId: string): Promise<Record<string, string>>;
+  /** Rendered values (or stored values with unrendered). Callers must never log the result. */
+  getVariables(serviceId: string, opts?: { unrendered?: boolean }): Promise<Record<string, string>>;
   deleteService(serviceId: string): Promise<void>;
   deleteVolume(volumeId: string): Promise<void>;
 }
@@ -41,9 +49,14 @@ export class RailwayError extends Error {
     readonly traceId?: string,
   ) {
     super(message);
+    this.name = "RailwayError";
   }
   get notFound(): boolean {
     return /not found|does not exist/i.test(this.message);
+  }
+  /** No answer or throttled: worth the same call again later. Anything else is Railway refusing the request. */
+  get transient(): boolean {
+    return this.status === 0 || this.status === 429 || this.status >= 500;
   }
 }
 
@@ -112,7 +125,12 @@ export class RailwayClient implements RailwayApi {
         throw new RailwayError(`${operation}: HTTP ${res.status}, response is not JSON`, res.status);
       }
       const first = json.errors?.[0];
-      if (first) throw new RailwayError(`${operation}: ${first.message ?? "error"}`, res.status, first.extensions?.code, first.extensions?.traceId);
+      if (first) {
+        const code = first.extensions?.code;
+        const traceId = first.extensions?.traceId ?? (first as { traceId?: string }).traceId;
+        const where = [code && `code=${code}`, traceId && `trace=${traceId}`, `HTTP ${res.status}`].filter(Boolean).join(" ");
+        throw new RailwayError(`${operation}: ${first.message ?? "error"} [${where}]`, res.status, code, traceId);
+      }
       if (res.status >= 400 || json.data === undefined) throw new RailwayError(`${operation}: HTTP ${res.status}`, res.status);
       return json.data;
     }
@@ -163,10 +181,53 @@ export class RailwayClient implements RailwayApi {
   }
 
   async connectService(serviceId: string, source: { repo: string; branch: string } | { image: string }): Promise<void> {
-    await this.gql("serviceConnect", "mutation serviceConnect($id: String!, $input: ServiceConnectInput!) { serviceConnect(id: $id, input: $input) { id } }", {
-      id: serviceId,
-      input: source,
-    });
+    try {
+      if ("image" in source) {
+        await this.updateInstance(serviceId, { source: { image: source.image } });
+      } else {
+        await this.updateInstance(serviceId, { source: { repo: source.repo } });
+        await this.ensureTrigger(serviceId, source.repo, source.branch);
+      }
+    } catch (err) {
+      if (!(err instanceof RailwayError) || err.transient) throw err;
+      // Workspace/account tokens may still use serviceConnect; a project token gets the first error back.
+      this.o.log.warn("environment-scoped source update refused, trying serviceConnect", { error: err });
+      try {
+        await this.gql("serviceConnect", "mutation serviceConnect($id: String!, $input: ServiceConnectInput!) { serviceConnect(id: $id, input: $input) { id } }", {
+          id: serviceId,
+          input: source,
+        });
+      } catch (err2) {
+        if (!(err2 instanceof RailwayError)) throw err2;
+        throw new RailwayError(`${err.message}; fallback ${err2.message}`, err2.status, err2.code ?? err.code, err2.traceId ?? err.traceId);
+      }
+    }
+  }
+
+  /** The branch a repo service deploys from, in the target environment only. */
+  private async ensureTrigger(serviceId: string, repository: string, branch: string): Promise<void> {
+    const t = await this.target();
+    const d = await this.gql<{ deploymentTriggers: { edges: { node: { id: string; branch: string; repository: string } }[] } }>(
+      "deploymentTriggers",
+      "query deploymentTriggers($projectId: String!, $environmentId: String!, $serviceId: String!) { deploymentTriggers(projectId: $projectId, environmentId: $environmentId, serviceId: $serviceId, first: 10) { edges { node { id branch repository } } } }",
+      { ...t, serviceId },
+    );
+    const existing = d.deploymentTriggers.edges.map((e) => e.node);
+    if (existing.some((x) => x.repository === repository && x.branch === branch)) return;
+    const first = existing[0];
+    if (first) {
+      await this.gql(
+        "deploymentTriggerUpdate",
+        "mutation deploymentTriggerUpdate($id: String!, $input: DeploymentTriggerUpdateInput!) { deploymentTriggerUpdate(id: $id, input: $input) { id } }",
+        { id: first.id, input: { repository, branch } },
+      );
+      return;
+    }
+    await this.gql(
+      "deploymentTriggerCreate",
+      "mutation deploymentTriggerCreate($input: DeploymentTriggerCreateInput!) { deploymentTriggerCreate(input: $input) { id } }",
+      { input: { projectId: t.projectId, environmentId: t.environmentId, serviceId, provider: "github", repository, branch } },
+    );
   }
 
   async createVolume(serviceId: string, mountPath: string, region: string): Promise<string> {
@@ -217,12 +278,12 @@ export class RailwayClient implements RailwayApi {
     );
   }
 
-  async getVariables(serviceId: string): Promise<Record<string, string>> {
+  async getVariables(serviceId: string, opts: { unrendered?: boolean } = {}): Promise<Record<string, string>> {
     const t = await this.target();
     const d = await this.gql<{ variables: Record<string, string> }>(
       "variables",
-      "query variables($projectId: String!, $environmentId: String!, $serviceId: String) { variables(projectId: $projectId, environmentId: $environmentId, serviceId: $serviceId) }",
-      { ...t, serviceId },
+      "query variables($projectId: String!, $environmentId: String!, $serviceId: String, $unrendered: Boolean) { variables(projectId: $projectId, environmentId: $environmentId, serviceId: $serviceId, unrendered: $unrendered) }",
+      { ...t, serviceId, unrendered: opts.unrendered === true },
     );
     return d.variables;
   }
@@ -275,7 +336,8 @@ export class DryRunRailway implements RailwayApi {
     this.record("serviceInstanceUpdate", { serviceId, input });
   }
   async connectService(serviceId: string, source: { repo: string; branch: string } | { image: string }) {
-    this.record("serviceConnect", { serviceId, source });
+    this.record("serviceInstanceUpdate", { serviceId, input: { source: "image" in source ? { image: source.image } : { repo: source.repo } } });
+    if ("repo" in source) this.record("deploymentTriggerCreate", { serviceId, repository: source.repo, branch: source.branch });
   }
   async createVolume(serviceId: string, mountPath: string, region: string) {
     this.record("volumeCreate", { serviceId, mountPath, region });

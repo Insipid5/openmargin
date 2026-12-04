@@ -10,6 +10,55 @@ import { describeChannel, type ChannelConfig } from "@/lib/notify/channels";
 import { COFFEE_PROFILE, DEMO_TIMEZONE, generateDemoData, TEA_PROFILE, type DemoData } from "./generate";
 import { demoShopHosts, generateDemoTouchpoints } from "./touchpoints";
 import { generateIngestKey } from "@/lib/pixel/ingest";
+import { generateAdIngestKey, hashAdIngestKey } from "@/lib/ads-ingest/ingest";
+
+/** The coffee store's monthly net profit goal on the Today screen (its months run at about $22k). */
+export const DEMO_GOAL = 25_000;
+
+/** How the demo splits its Google and TikTok day totals into campaigns (shares add up to 1). */
+const DEMO_CAMPAIGNS: Record<"google" | "tiktok", { id: string; name: string; share: number; cpc: number }[]> = {
+  google: [
+    { id: "20481001", name: "Search - Brand", share: 0.38, cpc: 0.62 },
+    { id: "20481002", name: "Search - Grinders", share: 0.34, cpc: 1.45 },
+    { id: "20481003", name: "Performance Max - All products", share: 0.28, cpc: 0.88 },
+  ],
+  tiktok: [
+    { id: "1789001", name: "Spark - Morning ritual", share: 0.6, cpc: 0.41 },
+    { id: "1789002", name: "Prospecting - Pour-over", share: 0.4, cpc: 0.55 },
+  ],
+};
+
+/** Splits each Google and TikTok day of the demo into campaigns whose spend adds up to the day total exactly. */
+export function demoCampaignDays(manual: DemoData["manualAdSpend"]) {
+  return manual.flatMap((m) => {
+    const list = DEMO_CAMPAIGNS[m.channel];
+    let spendLeft = m.spend;
+    let valueLeft = m.conversionValue;
+    let convLeft = m.conversions;
+    return list.map((c, i) => {
+      const last = i === list.length - 1;
+      const spend = last ? Math.round(spendLeft * 100) / 100 : Math.round(m.spend * c.share * 100) / 100;
+      const value = last ? Math.round(valueLeft * 100) / 100 : Math.round(m.conversionValue * c.share * 100) / 100;
+      const conversions = last ? convLeft : Math.round(m.conversions * c.share);
+      spendLeft -= spend;
+      valueLeft -= value;
+      convLeft -= conversions;
+      const clicks = Math.round(spend / c.cpc);
+      return {
+        date: m.date,
+        channel: m.channel,
+        campaignId: c.id,
+        campaignName: c.name,
+        spend,
+        clicks,
+        impressions: clicks * 31,
+        conversions,
+        conversionValue: value,
+        source: m.channel === "google" ? ("script" as const) : ("file" as const),
+      };
+    });
+  });
+}
 
 /** The demo's exchange rate for the All stores view: typed in, clearly labelled, not live. */
 export const DEMO_EUR_USD = 1.08;
@@ -33,6 +82,10 @@ export async function seedDemoData(db: Db, endDay = toDayKey(new Date(), DEMO_TI
   const secret = appSecret();
   await db.transaction(async (tx) => {
     for (const table of [
+      t.adCampaignSpend,
+      t.adIngest,
+      t.importBatches,
+      t.storePrefs,
       t.pixelEvents,
       t.pixelSettings,
       t.orderLines,
@@ -44,6 +97,9 @@ export async function seedDemoData(db: Db, endDay = toDayKey(new Date(), DEMO_TI
       t.adInsights,
       t.manualAdSpend,
       t.cogsLedger,
+      t.costRules,
+      t.expenses,
+      t.orderCostOverrides,
       t.syncRuns,
       t.notificationChannels,
       t.notificationLog,
@@ -73,6 +129,24 @@ export async function seedDemoData(db: Db, endDay = toDayKey(new Date(), DEMO_TI
     await insertStore(tx as unknown as Db, 1, data, { digestEnabled: true, digestHour: 7 });
     await insertStore(tx as unknown as Db, 2, tea, { digestEnabled: false, digestHour: 8 });
     await insertPixel(tx as unknown as Db, 1, data, COFFEE_PROFILE.name, endDay, 20261203);
+    // v0.5: the Google days arrive by the Google Ads Script, the TikTok days from report files; a goal for Today.
+    for (const rows of chunk(demoCampaignDays(data.manualAdSpend), 1000)) await tx.insert(t.adCampaignSpend).values(rows.map((r) => ({ ...r, storeId: 1 })));
+    await tx.update(t.manualAdSpend).set({ note: "Google Ads Script" }).where(sql`${t.manualAdSpend.storeId} = 1 and ${t.manualAdSpend.channel} = 'google'`);
+    await tx.update(t.manualAdSpend).set({ note: "Imported report" }).where(sql`${t.manualAdSpend.storeId} = 1 and ${t.manualAdSpend.channel} = 'tiktok'`);
+    const adKey = generateAdIngestKey();
+    const lastGoogle = data.manualAdSpend.filter((m) => m.channel === "google").length;
+    await tx.insert(t.adIngest).values({
+      storeId: 1,
+      keyHash: hashAdIngestKey(adKey),
+      encryptedKey: encrypt(adKey, secret),
+      lastPushAt: new Date(Date.now() - 5 * 3_600_000),
+      lastPushRows: Math.min(8, lastGoogle) * DEMO_CAMPAIGNS.google.length,
+      lastPushAccount: "123-456-7890",
+    });
+    await tx.insert(t.storePrefs).values([
+      { storeId: 1, monthlyProfitGoal: DEMO_GOAL, homePage: "overview", setup: { startedAt: new Date().toISOString() } },
+      { storeId: 2, homePage: "overview", setup: { startedAt: new Date().toISOString(), skipped: ["pixel"] } },
+    ]);
     await insertPixel(tx as unknown as Db, 2, tea, TEA_PROFILE.name, endDay, 20261204);
     const now = new Date();
     const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000);
@@ -124,6 +198,8 @@ async function insertStore(tx: Db, storeId: number, data: DemoData, digest: { di
   for (const rows of chunk(data.adInsights, 1000)) await tx.insert(t.adInsights).values(s(rows));
   if (data.manualAdSpend.length) for (const rows of chunk(data.manualAdSpend, 1000)) await tx.insert(t.manualAdSpend).values(s(rows));
   await tx.insert(t.cogsLedger).values(s(data.cogsLedger));
+  if (data.costRules.length) await tx.insert(t.costRules).values(s(data.costRules));
+  if (data.expenses.length) await tx.insert(t.expenses).values(s(data.expenses));
 }
 
 async function insertPixel(tx: Db, storeId: number, data: DemoData, name: string, endDay: string, seed: number) {
@@ -151,7 +227,11 @@ export async function ensureDemoData(db: Db) {
   const [stores] = await db.select({ n: count() }).from(t.stores);
   // No pixel settings: the demo predates v0.4's pixel attribution.
   const [pixel] = await db.select({ n: count() }).from(t.pixelSettings);
-  if (row?.last === today && (rules?.n ?? 0) > 0 && (stores?.n ?? 0) >= 2 && (pixel?.n ?? 0) > 0) return;
+  // No cost rules: the demo predates v0.5's cost rules.
+  const [costRules] = await db.select({ n: count() }).from(t.costRules);
+  // No store preferences: the demo predates v0.5's Today screen and Google campaigns.
+  const [prefs] = await db.select({ n: count() }).from(t.storePrefs);
+  if (row?.last === today && (rules?.n ?? 0) > 0 && (stores?.n ?? 0) >= 2 && (pixel?.n ?? 0) > 0 && (costRules?.n ?? 0) > 0 && (prefs?.n ?? 0) > 0) return;
   const result = await seedDemoData(db, today);
   console.info(`[demo] generated ${result.orders} orders and ${result.adRows} ad rows ending ${result.endDay}`);
 }

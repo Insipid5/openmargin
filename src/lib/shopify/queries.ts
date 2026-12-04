@@ -40,7 +40,14 @@ const LINE_ITEM_FIELDS = /* GraphQL */ `
   totalDiscountSet { ${money} }
 `;
 
-export const ORDERS_QUERY = /* GraphQL */ `
+/**
+ * The orders page. `withAddress: false` leaves out the ship-to country: Shopify refuses
+ * `shippingAddress` to apps without protected customer data access to addresses, and the
+ * client then falls back to the query without it (country-based shipping rules cannot match).
+ * Only the country code is read; no name, street or postcode.
+ */
+export function ordersQuery(withAddress = true) {
+  return /* GraphQL */ `
   query Orders($first: Int!, $after: String, $query: String) {
     orders(first: $first, after: $after, query: $query, sortKey: UPDATED_AT) {
       pageInfo { hasNextPage endCursor }
@@ -55,6 +62,10 @@ export const ORDERS_QUERY = /* GraphQL */ `
         taxesIncluded
         displayFinancialStatus
         paymentGatewayNames
+        totalWeight
+        sourceName
+        app { name }
+        ${withAddress ? "shippingAddress { countryCodeV2 }" : ""}
         subtotalPriceSet { ${money} }
         totalDiscountsSet { ${money} }
         totalShippingPriceSet { ${money} }
@@ -64,7 +75,7 @@ export const ORDERS_QUERY = /* GraphQL */ `
           id
           orders(first: 1, sortKey: CREATED_AT) { nodes { createdAt } }
         }
-        shippingLines(first: 1) { nodes { title } }
+        shippingLines(first: 1) { nodes { title source } }
         transactions(first: 5) { kind status gateway }
         lineItems(first: ${ORDER_LINES_FIRST}) {
           pageInfo { hasNextPage endCursor }
@@ -75,6 +86,10 @@ export const ORDERS_QUERY = /* GraphQL */ `
     }
   }
 `;
+}
+
+export const ORDERS_QUERY = ordersQuery(true);
+export const ORDERS_QUERY_NO_ADDRESS = ordersQuery(false);
 
 /** The rest of an order's line items, for orders with more than ORDER_LINES_FIRST. */
 export const ORDER_LINES_QUERY = /* GraphQL */ `

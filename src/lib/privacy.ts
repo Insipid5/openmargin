@@ -10,9 +10,9 @@ import { getPseudonymKey, pseudonymiseCustomerId, shopifyCustomerGid } from "@/l
  */
 
 /** Tables holding data copied from Shopify and Meta or derived from it, children first. */
-const STORE_TABLES = [t.pixelEvents, t.orderLines, t.refunds, t.orders, t.customers, t.cogsLedger, t.variants, t.products, t.adInsights, t.manualAdSpend, t.syncRuns, t.notificationLog] as const;
+const STORE_TABLES = [t.pixelEvents, t.orderLines, t.refunds, t.orders, t.customers, t.cogsLedger, t.variants, t.products, t.adInsights, t.manualAdSpend, t.adCampaignSpend, t.importBatches, t.syncRuns, t.notificationLog, t.orderCostOverrides] as const;
 /** Credentials, destinations and configuration. */
-const ACCOUNT_TABLES = [t.connections, t.notificationChannels, t.alertRules, t.pixelSettings] as const;
+const ACCOUNT_TABLES = [t.connections, t.notificationChannels, t.alertRules, t.pixelSettings, t.costRules, t.expenses, t.adIngest, t.storePrefs] as const;
 
 /**
  * Deletes every synced record of one store and, with `everything`, also its
@@ -100,6 +100,7 @@ export async function pruneOldData(db: Db, days: number, now = new Date()): Prom
       .where(notExists(tx.select({ one: sql`1` }).from(t.orders).where(and(eq(t.orders.storeId, t.customers.storeId), eq(t.orders.customerId, t.customers.id)))));
     const ads = await tx.delete(t.adInsights).where(lt(t.adInsights.date, cutoffDay)).returning({ id: t.adInsights.adId });
     await tx.delete(t.manualAdSpend).where(lt(t.manualAdSpend.date, cutoffDay));
+    await tx.delete(t.adCampaignSpend).where(lt(t.adCampaignSpend.date, cutoffDay));
     await tx.delete(t.syncRuns).where(lt(t.syncRuns.startedAt, cutoff));
     await tx.delete(t.notificationLog).where(lt(t.notificationLog.createdAt, cutoff));
     await tx.delete(t.auditLog).where(lt(t.auditLog.at, cutoff));

@@ -3,9 +3,13 @@
 import {
   Bell,
   Boxes,
+  ArrowLeftRight,
+  CalendarCheck,
+  ClipboardCheck,
   Cable,
   CircleUser,
   Coins,
+  FileSpreadsheet,
   HeartPulse,
   KeyRound,
   LayoutDashboard,
@@ -18,6 +22,7 @@ import {
   Settings2,
   Store,
   TrendingUp,
+  Truck,
   UserCog,
   Users,
 } from "lucide-react";
@@ -28,6 +33,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 const REPORTS = [
+  { href: "/today", label: "Today", icon: CalendarCheck },
   { href: "/", label: "Overview", icon: LayoutDashboard },
   { href: "/ads", label: "Ads", icon: Megaphone },
   { href: "/attribution", label: "Attribution", icon: Route },
@@ -35,14 +41,18 @@ const REPORTS = [
   { href: "/customers", label: "Customers", icon: Users },
   { href: "/orders", label: "Orders", icon: ReceiptText },
   { href: "/profit-change", label: "Why profit changed", icon: TrendingUp },
+  { href: "/pnl", label: "Monthly P&L", icon: FileSpreadsheet },
   { href: "/data-health", label: "Data health", icon: HeartPulse },
 ];
 
 const SETUP = [
+  { href: "/setup", label: "Setup checklist", icon: ClipboardCheck },
   { href: "/connections", label: "Connections", icon: Cable },
   { href: "/settings", label: "Costs & settings", icon: Settings2 },
+  { href: "/costs", label: "Cost rules", icon: Truck },
   { href: "/cogs", label: "COGS ledger", icon: Scale },
   { href: "/ad-spend", label: "Other ad spend", icon: Coins },
+  { href: "/import", label: "Import & export", icon: ArrowLeftRight },
   { href: "/attribution/pixel", label: "Pixel", icon: Radar },
   { href: "/digest", label: "Digest & alerts", icon: Bell },
   { href: "/settings/api", label: "API & MCP", icon: KeyRound },
@@ -51,13 +61,14 @@ const SETUP = [
 
 /** Carries the selected date range between report pages. */
 function withRange(href: string, params: URLSearchParams) {
-  const keep = new URLSearchParams();
+  const [path, query] = href.split("?");
+  const keep = new URLSearchParams(query);
   for (const k of ["range", "from", "to"]) {
     const v = params.get(k);
     if (v) keep.set(k, v);
   }
   const q = keep.toString();
-  return q ? `${href}?${q}` : href;
+  return q ? `${path}?${q}` : path!;
 }
 
 const OWNER = [
@@ -67,7 +78,7 @@ const OWNER = [
 
 const ACCOUNT = [{ href: "/account", label: "Your account", icon: CircleUser }];
 
-export function Nav({ stores = false, team = false, account = false }: { stores?: boolean; team?: boolean; account?: boolean }) {
+export function Nav({ stores = false, team = false, account = false, home = "overview" }: { stores?: boolean; team?: boolean; account?: boolean; home?: "overview" | "today" }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const setup = [...SETUP, ...OWNER.filter((x) => (x.href === "/stores" ? stores : team)), ...(account ? ACCOUNT : [])];
@@ -83,7 +94,8 @@ export function Nav({ stores = false, team = false, account = false }: { stores?
     return (
       <li key={l.href}>
         <Link
-          href={carry ? withRange(l.href, params) : l.href}
+          // With Today as the start page, "/" lands there; the Overview link says which page it wants.
+          href={l.href === "/" && home === "today" ? withRange("/?view=store", params) : carry ? withRange(l.href, params) : l.href}
           aria-current={active ? "page" : undefined}
           className={cn(
             "flex h-8 items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 text-[14px] text-[var(--nav-muted)] transition-colors hover:bg-[var(--nav-hover)] hover:text-[var(--nav-fg)]",

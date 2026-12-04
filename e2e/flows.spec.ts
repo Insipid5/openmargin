@@ -66,7 +66,7 @@ test("mobile layout has a working menu", async ({ page }) => {
 
 test("no page scrolls sideways at 390 px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ["/", "/ads", "/ads?level=ad", "/products", "/customers", "/connections", "/settings", "/sync", "/welcome", "/orders", "/orders/6101001", "/data-health", "/profit-change", "/digest", "/cogs", "/ad-spend", "/settings/api"]) {
+  for (const path of ["/", "/ads", "/ads?level=ad", "/products", "/customers", "/connections", "/settings", "/sync", "/setup", "/today", "/import", "/orders", "/orders/6101001", "/data-health", "/profit-change", "/digest", "/cogs", "/ad-spend", "/settings/api"]) {
     await page.goto(path, { waitUntil: "networkidle" });
     const { scroll, client } = await page.evaluate(() => ({
       scroll: document.documentElement.scrollWidth,

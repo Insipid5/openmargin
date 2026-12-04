@@ -118,8 +118,8 @@ function pickSummary(s: Summary) {
 export async function profitSummary(range: DateRange & { days: number }) {
   const { current, previous, settings } = await loadPeriodFacts(range);
   const costs = costSettings(settings);
-  const cur = summarize(current.orders, current.refunds, current.ads, costs, range.days);
-  const prev = summarize(previous.orders, previous.refunds, previous.ads, costs, range.days);
+  const cur = summarize(current.orders, current.refunds, current.ads, costs, { from: range.from, to: range.to });
+  const prev = summarize(previous.orders, previous.refunds, previous.ads, costs, previousRange(range));
   const conversions = await spendConversions(range);
   return {
     range: { from: range.from, to: range.to, days: range.days },
@@ -171,7 +171,7 @@ export async function dailyRows(range: DateRange): Promise<{ currency: string; r
     r = by(current.refunds),
     a = by(current.ads);
   const rows = eachDay(range.from, range.to).map((day) => {
-    const s = summarize(o.get(day) ?? [], r.get(day) ?? [], a.get(day) ?? [], costs, 1);
+    const s = summarize(o.get(day) ?? [], r.get(day) ?? [], a.get(day) ?? [], costs, { from: day, to: day });
     const row = { date: day } as DailyRow;
     for (const [key] of DAILY_COLUMNS) if (key !== "date") row[key] = r2(s[key]);
     return row;
@@ -223,7 +223,7 @@ export async function campaignsReport(range: DateRange & { days: number }, opts:
   if (!parsed.success) throw new ApiInputError(parsed.error.issues[0]?.message ?? "Invalid level or channel");
   const { level, channel } = parsed.data;
   const { current, settings } = await loadPeriodFacts(range);
-  const cur = summarize(current.orders, current.refunds, current.ads, costSettings(settings), range.days);
+  const cur = summarize(current.orders, current.refunds, current.ads, costSettings(settings), { from: range.from, to: range.to });
   const store = { netRevenue: cur.netRevenue, contributionRateBeforeAds: cur.contributionRateBeforeAds };
   const ads = channel === "all" ? current.ads : current.ads.filter((a) => (a.channel ?? "meta") === channel);
   // Capping uses every channel's claims, so filtering by channel does not change a row's capped ROAS.
@@ -284,8 +284,8 @@ export async function cohortsReport() {
 export async function profitChange(range: DateRange & { days: number }) {
   const { current, previous, settings } = await loadPeriodFacts(range);
   const costs = costSettings(settings);
-  const cur = summarize(current.orders, current.refunds, current.ads, costs, range.days);
-  const prev = summarize(previous.orders, previous.refunds, previous.ads, costs, range.days);
+  const cur = summarize(current.orders, current.refunds, current.ads, costs, { from: range.from, to: range.to });
+  const prev = summarize(previous.orders, previous.refunds, previous.ads, costs, previousRange(range));
   const bridge = profitBridge(prev, cur);
   const prevRange = previousRange(range);
   return {

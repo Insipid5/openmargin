@@ -9,6 +9,7 @@ import { TillOrderReceipt } from "./order-receipt";
 import { TillOverviewHero } from "./overview-hero";
 import { TillProductBars } from "./product-bars";
 import { TillProfitBridge } from "./profit-bridge";
+import { TillTodayHero } from "./today-hero";
 import { TillWelcomeHero } from "./welcome-hero";
 
 /** Till implements every slot; it is the fallback for themes that do not (yet). */
@@ -24,4 +25,5 @@ export const tillSlots: Slots = {
   LoginFrame: TillLoginFrame,
   ProductBars: TillProductBars,
   CampaignBars: TillCampaignBars,
+  TodayHero: TillTodayHero,
 };

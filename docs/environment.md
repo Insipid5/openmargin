@@ -27,6 +27,8 @@ In production (`npm start`, Docker, Railway) `APP_SECRET` is required, and the s
 | `PIXEL_VISITOR_RATE_LIMIT` | `60` | Pixel events per minute from one visitor id of one store. |
 | `PIXEL_DAILY_CAP` | `200000` | Pixel events stored per store per UTC day; past it events are refused and Data health warns. |
 | `NEXT_DEPLOYMENT_ID` | the commit on Railway | Build-time id that tags the app's assets and requests, so a browser tab from the previous version reloads once after an update instead of failing ("The app was updated"). Railway sets one by itself; for Docker builds elsewhere pass it: `docker build --build-arg NEXT_DEPLOYMENT_ID=$(git rev-parse HEAD) .` (Compose passes the value from the project's env file). Without it updates still work; an open tab just shows an error until it is reloaded. |
+| `AD_INGEST_RATE_LIMIT` | `30` | Requests per minute one address may send to `/api/ingest/ads` (the Google Ads Script; [docs/google-tiktok.md](google-tiktok.md)). |
+| `AD_INGEST_STORE_RATE_LIMIT` | `12` | Pushes per minute one store may receive at `/api/ingest/ads`. |
 | `PIXEL_RETENTION_DAYS` | `400` | Pixel events older than this are deleted after every scheduled sync, with or without `DATA_RETENTION_DAYS` (minimum 180). |
 
 Slack and Discord webhook URLs, Telegram bot tokens and the API key of an optional summary model are not environment variables: you enter them in the app, and they are stored encrypted with `APP_SECRET`.

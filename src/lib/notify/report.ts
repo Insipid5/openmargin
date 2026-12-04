@@ -2,7 +2,10 @@ import "server-only";
 import { brand } from "@/config/brand";
 import { costSettings, listAlertRules, loadFacts, loadLineFacts, storeToday, syncHealth, variantsWithoutCost } from "@/lib/data";
 import { addDays, aggregateAds, dailySeries, productProfit, summarize, type DayKey } from "@/lib/metrics";
-import { buildDigest, evaluateAlerts, type DigestInput, type TriggeredAlert } from "./format";
+import { prefsFor } from "@/lib/prefs";
+import { currentStoreId } from "@/lib/stores";
+import { monthProgress, pace, paceLine } from "@/lib/today";
+import { buildDigest, evaluateAlerts, fmtMoney, type DigestInput, type TriggeredAlert } from "./format";
 
 export interface DailyReport {
   day: DayKey;
@@ -19,7 +22,7 @@ export async function buildDailyReport(day?: DayKey): Promise<DailyReport> {
   const facts = await loadFacts({ from, to: target });
   const costs = costSettings(facts.settings);
   const onDay = <T extends { day: string }>(xs: T[]) => xs.filter((x) => x.day === target);
-  const summary = summarize(onDay(facts.orders), onDay(facts.refunds), onDay(facts.ads), costs, 1);
+  const summary = summarize(onDay(facts.orders), onDay(facts.refunds), onDay(facts.ads), costs, { from: target, to: target });
   const before = dailySeries(facts.orders, facts.refunds, facts.ads, costs, from, addDays(target, -1));
   const hasHistory = before.some((p) => p.orders > 0 || p.adSpend > 0);
   const avg = (k: "netProfit" | "adSpend") => (hasHistory ? before.reduce((n, p) => n + p[k], 0) / before.length : null);
@@ -43,6 +46,7 @@ export async function buildDailyReport(day?: DayKey): Promise<DailyReport> {
     now: new Date(),
   });
 
+  const goalLine = await goalLineFor(target, facts.settings.currency);
   const input: DigestInput = {
     appName: brand.name,
     currency: facts.settings.currency,
@@ -53,6 +57,24 @@ export async function buildDailyReport(day?: DayKey): Promise<DailyReport> {
     bottomProduct: products.length > 1 ? products[products.length - 1]! : null,
     losingCampaign: losing ? { name: losing.name, spend: losing.spend, estimatedProfit: losing.estimatedProfit } : null,
     alerts,
+    goalLine,
   };
   return { day: target, text: buildDigest(input), alerts, input };
+}
+
+/**
+ * The Today screen's pace line as it stood the morning after `day`: month to date up to `day` against
+ * the store's monthly profit goal. Null without a goal. Same inputs and formula as the Today page.
+ */
+export async function goalLineFor(day: DayKey, currency: string): Promise<string | null> {
+  const prefs = await prefsFor(await currentStoreId());
+  if (prefs.monthlyProfitGoal === null) return null;
+  const month = monthProgress(addDays(day, 1));
+  let mtd = 0;
+  if (month.elapsedDays > 0) {
+    const facts = await loadFacts({ from: month.monthStart, to: day });
+    mtd = summarize(facts.orders, facts.refunds, facts.ads, costSettings(facts.settings), month.elapsedDays).netProfit;
+  }
+  const p = pace({ goal: prefs.monthlyProfitGoal, monthToDate: mtd, elapsedDays: month.elapsedDays, daysInMonth: month.daysInMonth });
+  return paceLine(p, (n) => fmtMoney(n, currency));
 }

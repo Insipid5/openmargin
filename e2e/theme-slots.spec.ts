@@ -37,6 +37,8 @@ test("halo: the profit ring carves once per session, then shows the result at on
   await expect(page.getByRole("heading", { name: "Daily profit and ad spend" })).toHaveCount(1);
   await expect(ring.getByRole("heading", { name: "Daily profit and ad spend" })).toBeVisible();
   await page.reload();
+  // Wait until the client has set the attribute after the reload; the first value it gets must be "done" (no second carve).
+  await expect(page.locator("[data-halo-intro]").first()).toHaveAttribute("data-run", /.+/);
   expect(await run(page, "[data-halo-intro]")).toBe("done");
   expect(errors, errors.join("\n")).toEqual([]);
   await ctx.close();
@@ -125,7 +127,7 @@ for (const theme of ["halo", "meter"] as const) {
   test(`${theme}: no sideways scroll at 390 px`, async ({ browser, baseURL }) => {
     const { ctx, page } = await open(browser, baseURL!, theme);
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const path of ["/", "/ads", "/products", "/customers", "/orders/6101001", "/profit-change", "/digest", "/welcome", "/settings"]) {
+    for (const path of ["/", "/ads", "/products", "/customers", "/orders/6101001", "/profit-change", "/digest", "/setup", "/today", "/import", "/settings"]) {
       await page.goto(path, { waitUntil: "networkidle" });
       expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(390);
     }

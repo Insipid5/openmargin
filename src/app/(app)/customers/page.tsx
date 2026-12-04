@@ -6,7 +6,7 @@ import { Info } from "@/components/ui/info";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { costSettings, dataStart, loadCustomerOrders, loadMonthlyAcquisition, loadPeriodFacts, requireStoreData, storeToday } from "@/lib/data";
 import { integer, money, monthLabel, multiple, percent } from "@/lib/format";
-import { cohortLtv, daysBetween, LTV_WINDOWS, ltvToCac, pctChange, ratio, summarize, type CohortRow } from "@/lib/metrics";
+import { cohortLtv, LTV_WINDOWS, ltvToCac, pctChange, previousRange, ratio, summarize, type CohortRow } from "@/lib/metrics";
 import { rangeFromParams, type SearchParams } from "@/lib/range";
 import { requireViewer } from "@/lib/auth";
 
@@ -16,7 +16,6 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
   await requireViewer();
   await requireStoreData();
   const range = await rangeFromParams(searchParams);
-  const days = daysBetween(range.from, range.to);
   const [{ current, previous, settings }, customerOrders, acquisition, today, starts] = await Promise.all([
     loadPeriodFacts(range),
     loadCustomerOrders(),
@@ -25,8 +24,8 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
     dataStart(),
   ]);
   const costs = costSettings(settings);
-  const cur = summarize(current.orders, current.refunds, current.ads, costs, days);
-  const prev = summarize(previous.orders, previous.refunds, previous.ads, costs, days);
+  const cur = summarize(current.orders, current.refunds, current.ads, costs, { from: range.from, to: range.to });
+  const prev = summarize(previous.orders, previous.refunds, previous.ads, costs, previousRange(range));
   const cohorts = cohortLtv(customerOrders, today, starts.orders ?? undefined).slice(-12);
   const c = settings.currency;
 

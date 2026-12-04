@@ -21,6 +21,9 @@ import { conversionNote, ratesFor } from "@/lib/fx-daily";
  * Shopify only returns orders older than 60 days with the read_all_orders scope.
  */
 export const INITIAL_SYNC_DAYS = { shopify: 365, meta: 365 } as const;
+/** Shown on Connections when Shopify refused the ship-to address (no protected customer data access to addresses). */
+export const ADDRESS_WARNING =
+  "Ship-to countries are not readable: Shopify refused the order address to this app. Country-based shipping rules match no order until you request protected customer data access (Address) for the app in the Dev Dashboard, release the version and reconnect.";
 /** Re-read this many days of Meta insights each run: attribution keeps changing for a few days. */
 const META_RESYNC_DAYS = 3;
 /** Meta insights are requested in windows of this many days (ad level × daily rows grow fast). */
@@ -200,6 +203,15 @@ export async function syncShopify(db: Db, conn: Connection, progress: Progress, 
         ? `; orders page size lowered to ${client.ordersPageSize} to stay under Shopify's query cost limit`
         : "";
     await progress(records, cursor, `${orderCount} orders so far${newest ? ` (up to ${toDayKey(newest)})` : ""}${smaller}`);
+  }
+  if (client.addressDenied) {
+    const [c] = await db.select({ warning: connections.warning }).from(connections).where(and(eq(connections.storeId, storeId), eq(connections.provider, "shopify")));
+    if (!c?.warning?.includes(ADDRESS_WARNING)) {
+      await db
+        .update(connections)
+        .set({ warning: [c?.warning, ADDRESS_WARNING].filter(Boolean).join(" ") })
+        .where(and(eq(connections.storeId, storeId), eq(connections.provider, "shopify")));
+    }
   }
   return { records, cursor };
 }

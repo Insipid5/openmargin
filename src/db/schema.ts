@@ -261,6 +261,14 @@ export const orders = pgTable(
     taxesIncluded: boolean("taxes_included").notNull().default(false),
     totalPrice: money("total_price").notNull(),
     test: boolean("test").notNull().default(false),
+    /** Shopify totalWeight in grams; null for orders synced before v0.5 (re-read them from Cost rules). */
+    weightGrams: integer("weight_grams"),
+    /** Ship-to country code (ISO 3166-1 alpha-2). No other part of the address is stored. */
+    shipCountry: text("ship_country"),
+    /** Sales channel: the app that created the order ("Online Store", "Point of Sale", "TikTok"), else Shopify's sourceName. */
+    salesChannel: text("sales_channel"),
+    /** Carrier of the first shipping line (its source or carrier identifier). */
+    shippingCarrier: text("shipping_carrier"),
   },
   (t) => [
     primaryKey({ columns: [t.storeId, t.id] }),
@@ -391,6 +399,79 @@ export const cogsLedger = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.storeId, t.variantId, t.effectiveFrom] })],
+);
+
+export const COST_RULE_KINDS = ["shipping", "packaging", "pick", "gateway", "channel"] as const;
+
+/**
+ * Cost rules: shipping by zone, weight and carrier, packaging, pick fees, gateway and channel fees.
+ * Precedence and maths: src/lib/metrics/cost-rules.ts and docs/cost-rules.md. Amounts in cents.
+ * `importKey` is set on rows imported from a rate table CSV; re-importing the same row updates it.
+ */
+export const costRules = pgTable(
+  "cost_rules",
+  {
+    id: serial("id").primaryKey(),
+    storeId: storeId(),
+    kind: text("kind", { enum: COST_RULE_KINDS }).notNull(),
+    name: text("name").notNull(),
+    priority: integer("priority").notNull().default(100),
+    effectiveFrom: date("effective_from"),
+    effectiveTo: date("effective_to"),
+    countries: jsonb("countries").$type<string[]>().notNull().default([]),
+    methods: jsonb("methods").$type<string[]>().notNull().default([]),
+    channels: jsonb("channels").$type<string[]>().notNull().default([]),
+    gateways: jsonb("gateways").$type<string[]>().notNull().default([]),
+    minGrams: integer("min_grams"),
+    maxGrams: integer("max_grams"),
+    fixedCents: integer("fixed_cents").notNull().default(0),
+    perKgCents: integer("per_kg_cents").notNull().default(0),
+    perItemCents: integer("per_item_cents").notNull().default(0),
+    percent: numeric("percent", { precision: 7, scale: 4, mode: "number" }).notNull().default(0),
+    importKey: text("import_key"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("cost_rules_store_idx").on(t.storeId, t.kind), uniqueIndex("cost_rules_import_uq").on(t.storeId, t.importKey)],
+);
+
+export const EXPENSE_KINDS = ["fixed", "ad_spend_pct", "revenue_pct"] as const;
+export const EXPENSE_RECURRENCES = ["once", "weekly", "monthly", "yearly"] as const;
+
+/** Dated expenses: one-off or recurring amounts, agency fees as % of ad spend, or % of revenue. Counted with fixed costs. */
+export const expenses = pgTable(
+  "expenses",
+  {
+    id: serial("id").primaryKey(),
+    storeId: storeId(),
+    name: text("name").notNull(),
+    kind: text("kind", { enum: EXPENSE_KINDS }).notNull().default("fixed"),
+    amount: money("amount").notNull().default(0),
+    percent: numeric("percent", { precision: 7, scale: 4, mode: "number" }).notNull().default(0),
+    recurrence: text("recurrence", { enum: EXPENSE_RECURRENCES }).notNull().default("monthly"),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date"),
+    /** For % of ad spend: one channel only (meta, google, …); null for every channel. */
+    channel: text("channel"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("expenses_store_idx").on(t.storeId)],
+);
+
+/**
+ * Carrier cost per order from a CSV (a 3PL or label invoice). One row per order: importing the
+ * same file again replaces the amounts, it never adds to them.
+ */
+export const orderCostOverrides = pgTable(
+  "order_cost_overrides",
+  {
+    storeId: storeId(),
+    orderId: text("order_id").notNull(),
+    shippingCost: money("shipping_cost").notNull(),
+    source: text("source").notNull().default("csv"),
+    importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.storeId, t.orderId] })],
 );
 
 export const CHANNEL_KINDS = ["email", "slack", "discord", "telegram"] as const;
@@ -532,3 +613,107 @@ export type User = typeof users.$inferSelect;
 export type SyncRun = typeof syncRuns.$inferSelect;
 export type PixelSettings = typeof pixelSettings.$inferSelect;
 export type PixelEvent = typeof pixelEvents.$inferSelect;
+export type CostRuleRow = typeof costRules.$inferSelect;
+export type ExpenseRow = typeof expenses.$inferSelect;
+
+/* ---------------------------------------------------------------- v0.5: setup, Today, switch kit, ad ingest */
+
+export const HOME_PAGES = ["overview", "today"] as const;
+export type HomePage = (typeof HOME_PAGES)[number];
+
+/** What the guided setup remembers between visits: steps skipped on purpose and when it was finished. */
+export interface SetupState {
+  skipped?: string[];
+  startedAt?: string;
+  finishedAt?: string;
+}
+
+/** Per-store preferences of the owner: the monthly profit goal, the start page and the setup progress. One row per store. */
+export const storePrefs = pgTable("store_prefs", {
+  storeId: integer("store_id").primaryKey(),
+  /** Net profit the owner wants per calendar month, in the store currency. Null: no goal (Today shows no pacing). */
+  monthlyProfitGoal: money("monthly_profit_goal"),
+  /** Where "/" lands: the Overview or the Today screen. */
+  homePage: text("home_page", { enum: HOME_PAGES }).notNull().default("overview"),
+  setup: jsonb("setup").$type<SetupState>().notNull().default({}),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Write-only ingest key for ad spend pushed from outside (the generated Google Ads Script). Only a
+ * SHA-256 hash is used for the lookup; the key itself is kept encrypted so the script can be shown again.
+ */
+export const adIngest = pgTable("ad_ingest", {
+  storeId: integer("store_id").primaryKey(),
+  keyHash: text("key_hash").notNull().unique(),
+  /** AES-256-GCM ciphertext of the key. */
+  encryptedKey: text("encrypted_key").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  rotatedAt: timestamp("rotated_at", { withTimezone: true }),
+  lastPushAt: timestamp("last_push_at", { withTimezone: true }),
+  lastPushRows: integer("last_push_rows"),
+  /** Ad account the last push named (as sent by the script), for display only. */
+  lastPushAccount: text("last_push_account"),
+  lastError: text("last_error"),
+});
+
+/**
+ * Daily spend per campaign for channels without a synced connector: pushed by the Google Ads Script
+ * or imported from a platform's report file. The day totals are written to manual_ad_spend too, so
+ * every report that reads ad spend sees them; the Ads page shows the campaigns.
+ */
+export const adCampaignSpend = pgTable(
+  "ad_campaign_spend",
+  {
+    storeId: storeId(),
+    date: date("date").notNull(),
+    channel: text("channel", { enum: MANUAL_CHANNELS }).notNull(),
+    campaignId: text("campaign_id").notNull(),
+    campaignName: text("campaign_name").notNull(),
+    spend: money("spend").notNull(),
+    impressions: integer("impressions").notNull().default(0),
+    clicks: integer("clicks").notNull().default(0),
+    conversions: numeric("conversions", { precision: 12, scale: 2, mode: "number" }).notNull().default(0),
+    conversionValue: money("conversion_value").notNull().default(0),
+    currency: text("currency"),
+    originalSpend: money("original_spend"),
+    originalValue: money("original_value"),
+    fxRate: numeric("fx_rate", { precision: 20, scale: 10, mode: "number" }),
+    fxDate: date("fx_date"),
+    fxSource: text("fx_source"),
+    /** "script" (Google Ads Script push) or "file" (imported report). */
+    source: text("source", { enum: ["script", "file"] }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.storeId, t.date, t.channel, t.campaignId] })],
+);
+
+export const IMPORT_TARGETS = ["cogs", "ad_spend", "expenses"] as const;
+export type ImportTarget = (typeof IMPORT_TARGETS)[number];
+
+/** One import from the Import page, with what it replaced, so the last import can be undone exactly. */
+export const importBatches = pgTable(
+  "import_batches",
+  {
+    id: serial("id").primaryKey(),
+    storeId: storeId(),
+    target: text("target", { enum: IMPORT_TARGETS }).notNull(),
+    preset: text("preset"),
+    fileName: text("file_name"),
+    /** SHA-256 of the file and the mapping: the same file imported the same way is recognised. */
+    fileHash: text("file_hash").notNull(),
+    added: integer("added").notNull().default(0),
+    changed: integer("changed").notNull().default(0),
+    unchanged: integer("unchanged").notNull().default(0),
+    skipped: integer("skipped").notNull().default(0),
+    /** Rows as they were before this import (null = did not exist), to undo it. */
+    undo: jsonb("undo").$type<{ before: unknown[] }>().notNull().default({ before: [] }),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    undoneAt: timestamp("undone_at", { withTimezone: true }),
+  },
+  (t) => [index("import_batches_store_idx").on(t.storeId, t.createdAt)],
+);
+
+export type StorePrefs = typeof storePrefs.$inferSelect;
+export type AdIngest = typeof adIngest.$inferSelect;

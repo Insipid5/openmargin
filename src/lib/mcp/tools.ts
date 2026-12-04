@@ -1,6 +1,8 @@
 import "server-only";
 import { apiRange, attributionApi, campaignsReport, dailyPnl, inStore, orderJourneyApi, productsReport, profitChange, profitSummary, storesReport } from "@/lib/api/service";
 import { MODELS } from "@/lib/attribution/models";
+import { costRulesApi, pnlApi, pnlMonth } from "@/lib/api/cost-rules";
+import { setupReport, todayReport } from "@/lib/api/v05";
 import type { JsonSchema, McpTool } from "./protocol";
 
 const RANGE_PROPS = {
@@ -94,5 +96,41 @@ export const MCP_TOOLS: McpTool[] = [
       additionalProperties: false,
     },
     handler: async (args) => inStore(args.store, async () => orderJourneyApi(args.order)),
+  },
+  {
+    name: "get_cost_rules",
+    title: "Cost rules",
+    description:
+      "The store's cost rules (shipping by country, weight band and carrier; packaging; pick fee per item; payment fee per gateway; sales-channel commission), its dated expenses (one-off, recurring, % of ad spend, % of revenue), the precedence used, and how many orders of the last 30 days no rule matched.",
+    inputSchema: { type: "object", properties: { store: RANGE_PROPS.store }, additionalProperties: false },
+    handler: async (args) => inStore(args.store, async () => costRulesApi()),
+  },
+  {
+    name: "get_monthly_pnl",
+    title: "Monthly P&L",
+    description:
+      "One calendar month's P&L, line by line (revenue, COGS, shipping, packaging, pick fees, payment and channel fees, ad spend per channel, each expense, net profit) plus tax collected and refunded per ship-to country. Same formulas as the dashboard.",
+    inputSchema: {
+      type: "object",
+      properties: { month: { type: "string", pattern: "^\\d{4}-\\d{2}$", description: "YYYY-MM. Default: the last complete month." }, store: RANGE_PROPS.store },
+      additionalProperties: false,
+    },
+    handler: async (args) => inStore(args.store, async () => pnlApi(await pnlMonth(args.month))),
+  },
+  {
+    name: "get_today",
+    title: "Today",
+    description:
+      "The owner's one screen: yesterday's net profit with every cost line and the 7-day average, today so far, month to date against the monthly profit goal (run-rate forecast, profit needed per remaining day), the MER today's ads need to break even and to stay on the goal's pace, and at most three issues that need the owner. Use these numbers rather than estimating.",
+    inputSchema: { type: "object", properties: { store: RANGE_PROPS.store }, additionalProperties: false },
+    handler: async (args) => inStore(args.store, async () => todayReport()),
+  },
+  {
+    name: "get_setup_status",
+    title: "Setup checks",
+    description:
+      "The guided setup's checks per step (store, Shopify, costs, Meta, pixel, digest): pass, warn, fail or to do, what was found and what to do, with a progress score.",
+    inputSchema: { type: "object", properties: { store: RANGE_PROPS.store }, additionalProperties: false },
+    handler: async (args) => inStore(args.store, async () => setupReport()),
   },
 ];

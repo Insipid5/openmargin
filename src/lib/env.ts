@@ -42,6 +42,10 @@ export const env = {
   pixelDailyCap: positiveInt(process.env.PIXEL_DAILY_CAP) ?? 200_000,
   /** Pixel events older than this many days are deleted after each scheduled sync (at least 180). */
   pixelRetentionDays: Math.max(180, positiveInt(process.env.PIXEL_RETENTION_DAYS) ?? 400),
+  /** Requests per minute one address may send to /api/ingest/ads (the Google Ads Script). */
+  adIngestAddressLimit: positiveInt(process.env.AD_INGEST_RATE_LIMIT) ?? 30,
+  /** Pushes per minute one store may receive at /api/ingest/ads. */
+  adIngestStoreLimit: positiveInt(process.env.AD_INGEST_STORE_RATE_LIMIT) ?? 12,
 };
 
 function positiveInt(v: string | undefined): number | undefined {

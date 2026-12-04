@@ -32,7 +32,7 @@ test("an API token reads the API, MCP and the Sheets CSV link, and stops working
   const body = await summary.json();
   expect(body.currency).toBe("USD");
   expect(typeof body.current.netProfit).toBe("number");
-  for (const path of ["/api/v1/daily?range=7", "/api/v1/products?range=30", "/api/v1/campaigns?range=30&channel=google", "/api/v1/cohorts", "/api/v1/profit-change?range=30"]) {
+  for (const path of ["/api/v1/daily?range=7", "/api/v1/products?range=30", "/api/v1/campaigns?range=30&channel=google", "/api/v1/cohorts", "/api/v1/profit-change?range=30", "/api/v1/cost-rules", "/api/v1/pnl", "/api/v1/pnl?format=xero"]) {
     expect((await api.get(path, { headers: auth })).status(), path).toBe(200);
   }
   expect((await api.get("/api/v1/summary?range=8", { headers: auth })).status()).toBe(400);
@@ -43,7 +43,7 @@ test("an API token reads the API, MCP and the Sheets CSV link, and stops working
 
   const list = await api.post("/api/mcp", { headers: auth, data: { jsonrpc: "2.0", id: 1, method: "tools/list" } });
   const names = (await list.json()).result.tools.map((t: { name: string }) => t.name);
-  expect(names).toEqual(["list_stores", "get_profit_summary", "get_daily_pnl", "get_products", "get_campaigns", "explain_profit_change", "get_attribution", "get_order_journey"]);
+  expect(names).toEqual(["list_stores", "get_profit_summary", "get_daily_pnl", "get_products", "get_campaigns", "explain_profit_change", "get_attribution", "get_order_journey", "get_cost_rules", "get_monthly_pnl", "get_today", "get_setup_status"]);
   const call = await api.post("/api/mcp", {
     headers: auth,
     data: { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "explain_profit_change", arguments: { range: "30" } } },

@@ -8,7 +8,7 @@ OpenMargin is a free, open-source profit dashboard for Shopify stores that run M
 - Replaces: Triple Whale (about $219/month according to [a third-party pricing snapshot](https://venon.io/blog/triple-whale-pricing) (July 2026, checked Dec 2026) (paid plans; a free plan exists; Triple Whale publishes no prices) on a [12-month subscription](https://www.triplewhale.com/pricing), paid monthly or yearly; checked 3 Dec 2026).
 - For: Shopify stores that run Meta ads.
 - Source code: https://github.com/Insipid5/openmargin
-- Version: 0.4.0 (2026-12-03)
+- Version: 0.5.0 (2026-12-04)
 
 ## What it does
 
@@ -20,28 +20,37 @@ OpenMargin is a free, open-source profit dashboard for Shopify stores that run M
 - Daily digest and alerts: yesterday's net profit as a plain-text receipt to email, Slack, Discord or Telegram, plus alerts for profit under a line, MER below break-even, an ad spend spike, a failing sync and products without a cost
 - Data health and per-order receipts: variants without a cost, failed or stale syncs, days where Shopify's order totals differ from net revenue + tax, Meta spend on days without orders; every order opens a receipt from gross sales to profit
 - Break-even ROAS and max CPA per product: the ROAS at which ads for a product break even and the most one order of it can cost to acquire, from its own margin after COGS, shipping and fees
-- Ad spend from any channel: daily spend for Google, TikTok, Microsoft (Bing), Pinterest or other channels, typed in or imported from CSV, counted in ad spend, MER, CAC and net profit. Limit: typed in or imported; there is no Google or TikTok connector yet
+- Ad spend from any channel: daily spend for Google, TikTok, Microsoft (Bing), Pinterest or other channels, from a Google Ads Script, a platform report file or typed in, counted in ad spend, MER, CAC and net profit. Limit: Meta is the only channel synced through its API; Google spend comes from a script in the account and other channels from report files or typed in (beta)
 - Dated COGS ledger: a unit cost per variant with the date it applies from, imported and exported as CSV; each order uses the cost valid on its order day
 - Why profit changed: the change in net profit against the previous period split into orders, revenue per order, refunds, COGS, shipping, fees, ad spend and fixed costs, with an optional plain-language summary from a local Ollama model or an OpenAI- or Anthropic-compatible endpoint (off by default)
-- Read-only API and MCP server: hashed, revocable tokens for JSON endpoints, a CSV link for Google Sheets, and an MCP server over HTTP and stdio with five tools
+- Read-only API and MCP server: hashed, revocable tokens for JSON endpoints, a CSV link for Google Sheets, and an MCP server over HTTP and stdio with twelve tools
 - Three themes, light and dark: Till (thermal receipts on Klein blue, the default), Halo (glass and a profit ring) and Meter (an aluminium instrument), each in light and dark
 - Customer cohorts: revenue per customer 30, 60 and 90 days after the first order, by first-order month, with repeat rate and CAC per month
-- Cost rules you set once: a payment fee per gateway, a carrier cost per shipping method, a fulfilment cost per order and monthly fixed costs. Limit: fees and shipping costs are rules you type in, not read from Shopify
+- Costs the way you are actually charged: shipping by ship-to country, weight band and carrier (typed in or imported as a rate table), packaging per order, a pick fee per item, a payment fee per gateway with Shopify Payments presets, a commission per sales channel, and dated one-off, recurring, % of ad spend or % of revenue expenses, with a deterministic precedence, money in cents, a test-before-save preview, and the rule behind every cost line on each order receipt. Limit: fees and label costs are rules you set, not read from Shopify payouts; ship-to countries need Shopify's protected customer data access to addresses; not yet run against a live store's rate card
+- Cost imports that never double count: re-importing a shipping rate table or a per-order shipping cost file updates or replaces the earlier import instead of adding to it
+- Monthly P&L for the accountant: one month line by line with tax per ship-to country, printable as PDF, as a plain CSV, and as a balanced journal in QuickBooks Online and Xero import layouts. Limit: the QuickBooks and Xero files follow the documented import layouts but have not been imported into a live company yet
 - Daily P&L as CSV: every cost line per day, for your accountant or your own spreadsheet
 - VAT-inclusive stores: tax inside prices is taken out of revenue, so EU, UK, Swiss and Australian stores are not overstated
 - Demo mode: npm run demo starts a generated store; no API keys needed
 - Several stores in one install: each store with its own Shopify and Meta connections, costs, COGS ledger, digest and API tokens, a store switcher in the sidebar, and an All stores view converted to one reporting currency at rates you type in or fetch from the ECB. Limit: the combined view converts with one rate per currency for the whole range, not a rate per day
 - Team logins with roles: accounts for the owner, admins and read-only analysts, access per store, single-use invitation links, optional TOTP two-factor sign-in with recovery codes, sign-out everywhere and an audit log of sign-ins and changes. Limit: no single sign-on (SAML or Google); invitations are links you send yourself unless SMTP is set up
 - Pixel attribution: a Shopify custom pixel generated per store that records visits, UTM tags, ad click ids and referrers under Shopify's consent API, joined to orders and credited per channel and campaign under first click, last click, last non-direct, linear or position-based models with a lookback window, with ROAS and profit after ads, pixel revenue next to Meta-reported, and a journey on every order. Limit: covers only visitors who allow analytics and marketing cookies and orders placed in the online store; verified live on a development store on 3 Dec 2026 for page views, product views and add-to-cart events, with matching checkout_completed events to orders not yet verified live; no server-side events sent to ad platforms
+- Google Ads spend by script (beta): a generated Google Ads Script in the owner's own account posts daily campaign cost, clicks, impressions, conversions and value to a per-store write-only ingest address, with no developer token or API approval; days sent again replace. Limit: beta, not yet run in a live Google Ads account; campaigns without impressions on a day are not sent
+- TikTok, Microsoft and Pinterest report files (beta): a downloaded or scheduled campaign report from TikTok Ads Manager, Google Ads, Microsoft Advertising or Pinterest is recognised on import with its campaigns; days in the file replace what is stored. Limit: beta, built from documented columns, not from real exported files; CSV only (no XLSX); no TikTok API connection
+- Guided setup with live checks: six steps from an empty install to a checked number (store, Shopify, costs, Meta, pixel, digest), each checked live (credentials, scopes including read_all_orders, first sync, products without a cost, yesterday's net revenue against Shopify's totals, pixel last event), with a what-to-do for every problem, a progress score and saved progress. Limit: the live recheck has run against Shopify's and Meta's documented responses and the 3 Dec 2026 development store calls, not against a store with missing scopes
+- Import from the tool you are leaving: a column-mapping CSV importer (detect, map, preview, check, import, undo; the same file twice changes nothing) for product costs and their history, ad spend and expenses, with formats for Shopify's product export, Triple Whale, Lifetimely, BeProfit, TrueProfit and the ad platforms' reports. Limit: formats other than OpenMargin's own are beta (built from documented columns, no real sample files); expenses are checked but written only once the cost rules' expenses ledger is installed
+- Export everything: one ZIP of every table of a store as CSV plus the same data as one JSON file, credentials left out
+- Today, one screen for busy owners: yesterday's profit receipt against the 7-day average, month to date against a monthly profit goal, a run-rate forecast, the profit each remaining day needs, the break-even and goal MER at the current ad budget and the top issues, as an optional start page and in the daily digest. Limit: the forecast is the month's run rate, no model
 
 ## What it does not do
 
-- Google Ads and TikTok Ads connectors
+- Google Ads and TikTok Ads API connections
+- Creative analytics
 
 ## Status
 
-- One currency per store. Only the All stores view converts between stores, with one rate per currency. Meta is the only synced ad platform; Google, TikTok and other channels are typed in or imported from CSV. Pixel attribution, several stores and team logins are built in. The pixel was verified live on a Shopify development store on 3 Dec 2026: page views, product views and add-to-cart events arrived within seconds; matching checkout_completed events to orders has not been verified live yet.
-- Shopify sync verified live on a development store on 3 Dec 2026 (10 orders with a refund, shipping and a discount; net revenue matched Shopify to the cent). The Meta connection and EUR→RSD conversion were verified live on an ad account with no recent spend, so Meta spend figures are verified only with fixtures. The pixel was verified live on a Shopify development store on 3 Dec 2026: page views, product views and add-to-cart events arrived within seconds; matching checkout_completed events to orders has not been verified live yet.
+- One currency per store. Only the All stores view converts between stores, with one rate per currency. Meta is the only ad platform synced through its API; Google Ads spend comes from a script in your own account and TikTok, Microsoft and Pinterest from report files (both beta, not yet run in a live ad account). Pixel attribution, several stores and team logins are built in. The pixel was verified live on a Shopify development store on 3 Dec 2026: page views, product views and add-to-cart events arrived within seconds; matching checkout_completed events to orders has not been verified live yet.
+- The Shopify sync has run against a live store; Meta spend has not. Shopify sync verified live on a development store on 3 Dec 2026 (10 orders with a refund, shipping and a discount; net revenue matched Shopify to the cent). The Meta connection and EUR→RSD conversion were verified live on an ad account with no recent spend, so Meta spend figures are verified only with fixtures.
 - Built with AI coding tools; every change is covered by the test suite.
 
 ## Install
@@ -51,6 +60,14 @@ git clone https://github.com/Insipid5/openmargin.git && cd openmargin
 npm install
 npm run demo
 ```
+
+## Compared with Triple Whale
+
+Checked 4 Dec 2026 against Triple Whale's pricing page, integrations page and help center; full table with a source per line: https://insipid5.github.io/openmargin/openmargin-vs-triple-whale/
+
+- OpenMargin ahead (9): free to self-host vs paid plans from about $219/month (third-party snapshot); no contract vs 12-month subscriptions; price not tied to revenue vs set by annual GMV; open source (AGPL-3.0) vs closed; runs on your own server with no telemetry vs hosted only; raw data in your own Postgres vs a warehouse-sync add-on; monthly P&L as QuickBooks Online and Xero journal files (no accounting software in Triple Whale's integrations; files not yet imported into a live company); daily profit report also in Discord and Telegram (not in Triple Whale's listed report destinations); AI summary can run on a local Ollama model vs hosted only.
+- Even (13): true profit after every cost; profit by product; MER and CAC; customer cohorts and LTV; shipping cost by country, weight and method (OpenMargin's cost rules vs Triple Whale's shipping profiles); recurring expenses and % of ad spend fees; daily pacing against a goal (OpenMargin's Today screen with a monthly profit goal vs Triple Whale's Moby pacing report on paid plans); daily report by email or Slack; read-only API and Google Sheets export; moving in and out (OpenMargin's self-serve import, beta formats, and full ZIP export vs Triple Whale's Enterprise migration, CSV export and Data-Out API); read-only MCP server for AI agents (Triple Whale: on paid plans); several stores; team logins with roles.
+- Triple Whale ahead (6): 16 synced ad platforms vs Meta plus Google spend from a script and other channels from report files (beta, no API connection); a mature pixel vs OpenMargin's new one (verified live on one development store, order matching not yet verified live); profit per campaign from that pixel; creative analytics; the Moby AI analyst that chats and takes actions; iOS and Android apps.
 
 ## Pages
 
@@ -70,5 +87,5 @@ npm run demo
 - How do I calculate true profit for a Shopify store? Net revenue minus product cost, shipping, payment fees, ad spend and fixed costs.
 - Is blended ROAS the same as MER? Yes. Both are total store revenue divided by total ad spend.
 - Is it free? Self-hosting is free under AGPL-3.0, with every feature. Hosted Cloud: coming soon. Self-host free today.
-- Which ad platforms does it support? Meta is synced. Spend from Google, TikTok, Microsoft, Pinterest or any other channel is typed in or imported from CSV; there is no Google or TikTok connector yet.
+- Which ad platforms does it support? Meta is synced through its API. Google Ads spend per campaign arrives daily from a script you paste into your own Google Ads account, and TikTok, Microsoft and Pinterest report files import with their campaigns (both beta, not yet run in a live ad account); any other channel is typed in or imported from CSV. There is no Google or TikTok API connection.
 - Where are my Shopify and Meta keys stored? In your own database, encrypted with AES-256-GCM using your APP_SECRET.

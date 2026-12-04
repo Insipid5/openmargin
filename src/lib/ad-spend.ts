@@ -103,3 +103,57 @@ export function manualToAdFacts(rows: readonly ManualSpendRow[]): AdFact[] {
     };
   });
 }
+
+/** A campaign day from the Google Ads Script or an imported report (ad_campaign_spend). */
+export interface CampaignSpendRow {
+  date: DayKey;
+  channel: ManualChannel;
+  campaignId: string;
+  campaignName: string;
+  spend: number;
+  impressions: number;
+  clicks: number;
+  conversions: number;
+  conversionValue: number;
+}
+
+/**
+ * Manual day totals as ad facts, with each day that has campaign rows split into those campaigns.
+ * A day is split only while its campaigns add up to the stored total: a total typed over it later
+ * wins, so the spend counted never changes by being split.
+ */
+export function withCampaigns(manual: readonly ManualSpendRow[], campaigns: readonly CampaignSpendRow[]): AdFact[] {
+  const byDay = new Map<string, CampaignSpendRow[]>();
+  for (const c of campaigns) {
+    const k = `${c.date}|${c.channel}`;
+    byDay.set(k, [...(byDay.get(k) ?? []), c]);
+  }
+  const out: AdFact[] = [];
+  for (const m of manual) {
+    const list = byDay.get(`${m.date}|${m.channel}`);
+    const sum = list ? Math.round(list.reduce((n, c) => n + c.spend, 0) * 100) / 100 : null;
+    if (!list || sum === null || Math.abs(sum - m.spend) >= 0.01) {
+      out.push(...manualToAdFacts([m]));
+      continue;
+    }
+    for (const c of list) {
+      const id = `${c.channel}:${c.campaignId}`;
+      out.push({
+        day: c.date,
+        channel: c.channel,
+        campaignId: id,
+        campaignName: c.campaignName,
+        adsetId: id,
+        adsetName: c.campaignName,
+        adId: id,
+        adName: c.campaignName,
+        spend: c.spend,
+        impressions: c.impressions,
+        clicks: c.clicks,
+        purchases: c.conversions,
+        purchaseValue: c.conversionValue,
+      });
+    }
+  }
+  return out;
+}

@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/shell/page-header";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { costSettings, getSettings, loadLineFacts, loadPeriodFacts, requireStoreData } from "@/lib/data";
 import { integer, money, percent } from "@/lib/format";
-import { daysBetween, netSalesBridge, pctChange, previousRange, productProfit, ratio, summarize, type ProductStats } from "@/lib/metrics";
+import { netSalesBridge, pctChange, previousRange, productProfit, ratio, summarize, type ProductStats } from "@/lib/metrics";
 import { rangeFromParams, type SearchParams } from "@/lib/range";
 import { requireViewer } from "@/lib/auth";
 
@@ -47,7 +47,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
   const prev = totals(productProfit(prevLines));
   const c = settings.currency;
   // The Overview's net revenue for the same days, and the steps from net product sales to it.
-  const overview = summarize(period.current.orders, period.current.refunds, period.current.ads, costSettings(period.settings), daysBetween(range.from, range.to));
+  const overview = summarize(period.current.orders, period.current.refunds, period.current.ads, costSettings(period.settings), { from: range.from, to: range.to });
   const bridge = netSalesBridge({ netSales: cur.netSales, refundsIssued: overview.refunds, shippingCharged: overview.shippingRevenue, netRevenue: overview.netRevenue });
   const salesHint =
     `Line revenue after discounts, without tax, of the orders placed in this range: before refunds and without shipping. ` +

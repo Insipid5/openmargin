@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ReadOnlyNotice } from "@/components/demo-notice";
 import { DeleteDataForm, EraseCustomerForm } from "@/components/privacy-forms";
 import { SettingsForm } from "@/components/settings-form";
@@ -23,7 +24,16 @@ export default async function SettingsPage() {
     <>
       <PageHeader
         title="Costs & settings"
-        description="The costs Shopify does not know about. Every report recalculates from these the moment you save."
+        description={
+          <>
+            The costs Shopify does not know about. Every report recalculates from these the moment you save. For shipping by country, weight and carrier, pick fees, channel
+            fees and dated expenses, use{" "}
+            <Link href="/costs" className="font-medium text-profit hover:underline">
+              Cost rules
+            </Link>
+            : a matching rule wins over these.
+          </>
+        }
       />
       <ReadOnlyNotice demo={demo} readOnly={readOnly} className="mb-4" />
       <Panel className="mb-4" aria-labelledby="appearance-title">
