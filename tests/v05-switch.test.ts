@@ -83,6 +83,7 @@ const PRESET_FIXTURES: Record<string, string> = {
   "lifetimely-costs": "lifetimely-costs.csv",
   "beprofit-costs": "beprofit-costs.csv",
   "trueprofit-costs": "trueprofit-costs.csv",
+  "trueprofit-costs-v2": "trueprofit-costs-v2.csv",
   "triplewhale-ads": "triplewhale-ads.csv",
   "triplewhale-expenses": "triplewhale-expenses.csv",
   "google-ads-report": "google-ads-report.csv",
@@ -158,6 +159,15 @@ describe("OpenMargin's own export re-imports", () => {
 });
 
 describe("mapping a file into records", () => {
+  it("reads TrueProfit's Version 2 file by variant ID and skips bundle rows", () => {
+    const t = readFile(fixture("trueprofit-costs-v2.csv"));
+    const out = applyMapping(t, "cogs", suggest(t).mapping);
+    expect((out.records as CogsRecord[]).map((r) => [r.variantId, r.unitCost])).toEqual([
+      ["44001", 31.5],
+      ["44002", 17.2],
+    ]);
+  });
+
   it("reads costs, skips blank costs and rows without SKU, and parses € 31,50", () => {
     const t = readFile(fixture("trueprofit-costs.csv"));
     const s = suggest(t);

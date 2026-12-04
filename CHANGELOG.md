@@ -31,6 +31,7 @@ See [docs/cost-rules.md](docs/cost-rules.md).
 
 - **Expenses import goes into the expenses ledger.** An expenses file (a Triple Whale expense list or any CSV with name, amount and start) is written into the cost rules' ledger: name (case ignored), start date and type identify an entry, so a re-import, or an entry typed in by hand, is updated instead of doubled; undo puts back exactly what the import replaced. Tested on PGlite and Postgres and end to end.
 - MCP: twelve tools in all.
+- TrueProfit's Version 2 COGS file (`Variant_Id`, `Cost per unit`, one zone per file) is recognised next to the Version 1 file; TrueProfit and BeProfit format links point to their current help centers.
 
 ### Comparison (#4)
 

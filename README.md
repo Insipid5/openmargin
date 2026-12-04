@@ -85,6 +85,14 @@ It is one Next.js app with its own database. You run it on your own server with 
 
 <table>
   <tr>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/today-dark.png"><img src="docs/images/today-light.png" alt="Today screen of the demo store: yesterday's kept profit against the 7-day average, the month to date against a monthly profit goal with the profit needed per day, break-even MER and the MER needed for the goal, and the things that need attention"></picture><p align="center"><b>Today: yesterday, the month and the goal</b></p></td>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/setup-dark.png"><img src="docs/images/setup-light.png" alt="Guided setup: six steps from an empty install to a checked profit number, each checked live, with a setup score"></picture><p align="center"><b>Guided setup in six checked steps</b></p></td>
+  </tr>
+  <tr>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/cost-rules-dark.png"><img src="docs/images/cost-rules-light.png" alt="Cost rules: shipping by country, weight and carrier, with the orders that matched no rule and a form to test a new rule before saving it"></picture><p align="center"><b>Cost rules the way you are billed</b></p></td>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/import-dark.png"><img src="docs/images/import-light.png" alt="Import and export: a CSV importer that recognises exports from Shopify, Triple Whale, Lifetimely, BeProfit, TrueProfit and the ad platforms, and one ZIP of every table"></picture><p align="center"><b>Import from the tool you are leaving</b></p></td>
+  </tr>
+  <tr>
     <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/order-receipt-dark.png"><img src="docs/images/order-receipt-light.png" alt="Receipt for the demo's first order that lost money today: gross sales, a large discount, cost of goods, shipping and fulfilment, payment fee and its share of the day's ad spend, ending in a loss with a red LOSS stamp"></picture><p align="center"><b>Every order as a receipt</b></p></td>
     <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/profit-change-dark.png"><img src="docs/images/profit-change-light.png" alt="Why profit changed: the change in net profit against the previous 30 days, split into orders, revenue per order, refunds, cost of goods, shipping, fees, ad spend and fixed costs, adding up to the cent"></picture><p align="center"><b>Why profit changed</b></p></td>
   </tr>

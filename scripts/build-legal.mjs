@@ -43,7 +43,7 @@ function inline(text) {
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, target) => `<a href="${href(target)}">${label}</a>`);
   s = s.replace(/(^|[\s(])(https:\/\/[^\s<)]+[^\s<).,])/g, '$1<a href="$2">$2</a>');
   // Square brackets that are not links are blanks the owner still has to fill in.
-  s = s.replace(/\[([A-Za-z][^\]<]*)\]/g, '<mark class="todo">[$1]</mark>');
+  s = s.replace(/\[([A-Za-z][^\]<]*)\]/g, '<mark class="blank">[$1]</mark>');
   return s;
 }
 
@@ -126,7 +126,7 @@ table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.
 th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
 tr:last-child > * { border-bottom: 0; }
 th { color: var(--ink); font-weight: 650; }
-mark.todo { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 3px; }
+mark.blank { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 3px; }
 .draft { background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 16px; font-size: 15px; margin: 18px 0 28px; }
 footer { border-top: 1px solid var(--rule); padding: 26px 0 48px; font-size: 14.5px; color: var(--muted); }
 footer a { margin-right: 16px; white-space: nowrap; }
@@ -150,6 +150,13 @@ function page({ title, description, body, depth, canonical }) {
 <title>${esc(title)} · OpenMargin</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${canonical}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(title)} · OpenMargin">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${canonical}">
+<meta property="og:image" content="https://raw.githubusercontent.com/Insipid5/openmargin/main/site/assets/og.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
 <link rel="icon" href="${up}assets/favicon.svg" type="image/svg+xml">
 <style>${CSS.replaceAll("{A}", `${up}assets/`)}</style>
 </head>
