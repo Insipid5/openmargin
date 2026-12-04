@@ -10,7 +10,7 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { costSettings, loadPeriodFacts, requireStoreData } from "@/lib/data";
 import { money, multiple, percent } from "@/lib/format";
 import { CHANNEL_LABEL } from "@/lib/ad-spend";
-import { aggregateAds, daysBetween, pctChange, ratio, summarize, type AdChannel, type AdLevel } from "@/lib/metrics";
+import { aggregateAds, daysBetween, pctChange, previousRange, ratio, summarize, type AdChannel, type AdLevel } from "@/lib/metrics";
 import { param, rangeFromParams, type SearchParams } from "@/lib/range";
 import { cn } from "@/lib/utils";
 import { requireViewer } from "@/lib/auth";
@@ -38,8 +38,8 @@ export default async function AdsPage({ searchParams }: { searchParams: SearchPa
 
   const { current, previous, settings } = await loadPeriodFacts(range);
   const costs = costSettings(settings);
-  const cur = summarize(current.orders, current.refunds, current.ads, costs, days);
-  const prev = summarize(previous.orders, previous.refunds, previous.ads, costs, days);
+  const cur = summarize(current.orders, current.refunds, current.ads, costs, { from: range.from, to: range.to });
+  const prev = summarize(previous.orders, previous.refunds, previous.ads, costs, previousRange(range));
   const store = { netRevenue: cur.netRevenue, contributionRateBeforeAds: cur.contributionRateBeforeAds };
   const metaShare = ratio(cur.metaPurchaseValue, cur.netRevenue);
 

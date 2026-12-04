@@ -6,6 +6,7 @@ import {
   Cable,
   CircleUser,
   Coins,
+  FileSpreadsheet,
   HeartPulse,
   KeyRound,
   LayoutDashboard,
@@ -18,6 +19,7 @@ import {
   Settings2,
   Store,
   TrendingUp,
+  Truck,
   UserCog,
   Users,
 } from "lucide-react";
@@ -35,12 +37,14 @@ const REPORTS = [
   { href: "/customers", label: "Customers", icon: Users },
   { href: "/orders", label: "Orders", icon: ReceiptText },
   { href: "/profit-change", label: "Why profit changed", icon: TrendingUp },
+  { href: "/pnl", label: "Monthly P&L", icon: FileSpreadsheet },
   { href: "/data-health", label: "Data health", icon: HeartPulse },
 ];
 
 const SETUP = [
   { href: "/connections", label: "Connections", icon: Cable },
   { href: "/settings", label: "Costs & settings", icon: Settings2 },
+  { href: "/costs", label: "Cost rules", icon: Truck },
   { href: "/cogs", label: "COGS ledger", icon: Scale },
   { href: "/ad-spend", label: "Other ad spend", icon: Coins },
   { href: "/attribution/pixel", label: "Pixel", icon: Radar },

@@ -12,6 +12,9 @@ import {
   apiTokens,
   cogsLedger,
   connections,
+  costRules,
+  expenses as expensesTable,
+  orderCostOverrides,
   customers,
   manualAdSpend,
   notificationChannels,
@@ -36,13 +39,64 @@ import {
   type AdFact,
   type CostSettings,
   type CustomerOrder,
+  type CostRule,
   type DateRange,
+  type Expense,
   type LineFact,
   type OrderFact,
   type RefundFact,
 } from "@/lib/metrics";
 
-export type StoreSettings = typeof settings.$inferSelect;
+export type StoreSettings = typeof settings.$inferSelect & {
+  /** The store's cost rules and expenses (src/lib/metrics/cost-rules.ts). */
+  costRules: CostRule[];
+  expenses: Expense[];
+};
+
+/** Rows of cost_rules as the rule engine's type. */
+export function toCostRule(r: typeof costRules.$inferSelect): CostRule {
+  return {
+    id: r.id,
+    kind: r.kind,
+    name: r.name,
+    priority: r.priority,
+    effectiveFrom: r.effectiveFrom,
+    effectiveTo: r.effectiveTo,
+    countries: r.countries,
+    methods: r.methods,
+    channels: r.channels,
+    gateways: r.gateways,
+    minGrams: r.minGrams,
+    maxGrams: r.maxGrams,
+    fixedCents: r.fixedCents,
+    perKgCents: r.perKgCents,
+    perItemCents: r.perItemCents,
+    percent: Number(r.percent),
+  };
+}
+
+export function toExpense(e: typeof expensesTable.$inferSelect): Expense {
+  return {
+    id: e.id,
+    name: e.name,
+    kind: e.kind,
+    amount: e.amount,
+    percent: Number(e.percent),
+    recurrence: e.recurrence,
+    startDate: e.startDate,
+    endDate: e.endDate,
+    channel: (e.channel as Expense["channel"]) ?? null,
+  };
+}
+
+/** Cost rules and expenses of one store. No access check: callers pass a checked store. */
+export async function costRulesFor(db: Db, storeId: number): Promise<{ costRules: CostRule[]; expenses: Expense[] }> {
+  const [rules, exp] = await Promise.all([
+    db.select().from(costRules).where(eq(costRules.storeId, storeId)).orderBy(asc(costRules.kind), asc(costRules.priority), asc(costRules.id)),
+    db.select().from(expensesTable).where(eq(expensesTable.storeId, storeId)).orderBy(asc(expensesTable.startDate), asc(expensesTable.id)),
+  ]);
+  return { costRules: rules.map(toCostRule), expenses: exp.map(toExpense) };
+}
 
 /*
  * Every exported loader starts with `await currentStoreId()`, which requires a
@@ -55,10 +109,13 @@ export type StoreSettings = typeof settings.$inferSelect;
 /** The settings row of one store, created with defaults on first use. No access check: callers pass a checked store. */
 export const settingsFor = cache(async (storeId: number): Promise<StoreSettings> => {
   const db = await getDb();
-  const [row] = await db.select().from(settings).where(eq(settings.id, storeId));
-  if (row) return row;
-  const [created] = await db.insert(settings).values({ id: storeId }).onConflictDoNothing().returning();
-  return created ?? (await db.select().from(settings).where(eq(settings.id, storeId)))[0]!;
+  const [[found], rules] = await Promise.all([db.select().from(settings).where(eq(settings.id, storeId)), costRulesFor(db, storeId)]);
+  let row = found;
+  if (!row) {
+    const [created] = await db.insert(settings).values({ id: storeId }).onConflictDoNothing().returning();
+    row = created ?? (await db.select().from(settings).where(eq(settings.id, storeId)))[0]!;
+  }
+  return { ...row, ...rules };
 });
 
 export async function getSettings(): Promise<StoreSettings> {
@@ -74,6 +131,8 @@ export function costSettings(s: StoreSettings): CostSettings {
     shippingRates: s.shippingRates,
     shippingCostFromCharged: s.shippingCostFromCharged,
     monthlyFixedCosts: s.monthlyFixedCosts,
+    rules: s.costRules ?? [],
+    expenses: s.expenses ?? [],
   };
 }
 
@@ -111,6 +170,11 @@ async function loadOrders(db: Db, storeId: number, range: DateRange, s: StoreSet
       totalPrice: orders.totalPrice,
       gateway: orders.gateway,
       shippingMethod: orders.shippingMethod,
+      weightGrams: orders.weightGrams,
+      country: orders.shipCountry,
+      channel: orders.salesChannel,
+      carrier: orders.shippingCarrier,
+      shippingOverride: orderCostOverrides.shippingCost,
       cogs: sql<string>`coalesce(sum(${orderLines.quantity} * ${unitCostSql(s.defaultCogsPercent, s.timezone)}), 0)`,
       units: sql<string>`coalesce(sum(${orderLines.quantity}), 0)`,
     })
@@ -118,8 +182,9 @@ async function loadOrders(db: Db, storeId: number, range: DateRange, s: StoreSet
     .leftJoin(orderLines, joinOn(orderLines, orders, orderLines.orderId, orders.id))
     .leftJoin(variants, joinOn(variants, orderLines, variants.id, orderLines.variantId))
     .leftJoin(customers, joinOn(customers, orders, customers.id, orders.customerId))
+    .leftJoin(orderCostOverrides, joinOn(orderCostOverrides, orders, orderCostOverrides.orderId, orders.id))
     .where(and(liveOrder(storeId), gte(orders.createdAt, lo), lt(orders.createdAt, hi)))
-    .groupBy(orders.storeId, orders.id, customers.firstOrderAt);
+    .groupBy(orders.storeId, orders.id, customers.firstOrderAt, orderCostOverrides.shippingCost);
 
   return rows
     .map((r) => ({
@@ -137,6 +202,11 @@ async function loadOrders(db: Db, storeId: number, range: DateRange, s: StoreSet
       totalPrice: r.totalPrice,
       gateway: r.gateway,
       shippingMethod: r.shippingMethod,
+      weightGrams: r.weightGrams,
+      country: r.country,
+      channel: r.channel,
+      carrier: r.carrier,
+      shippingOverride: r.shippingOverride === null ? null : Number(r.shippingOverride),
       cogs: Number(r.cogs),
       units: Number(r.units),
     }))
@@ -280,9 +350,16 @@ export async function loadLineFacts(range: DateRange): Promise<LineFact[]> {
       orderGross: orders.grossSales,
       orderDiscounts: orders.discounts,
       orderShipping: orders.shippingCharged,
+      orderCreatedAt: orders.createdAt,
+      weightGrams: orders.weightGrams,
+      country: orders.shipCountry,
+      channel: orders.salesChannel,
+      carrier: orders.shippingCarrier,
+      shippingOverride: orderCostOverrides.shippingCost,
     })
     .from(orderLines)
     .innerJoin(orders, joinOn(orders, orderLines, orders.id, orderLines.orderId))
+    .leftJoin(orderCostOverrides, joinOn(orderCostOverrides, orders, orderCostOverrides.orderId, orders.id))
     .leftJoin(variants, joinOn(variants, orderLines, variants.id, orderLines.variantId))
     .leftJoin(products, joinOn(products, orderLines, products.id, orderLines.productId))
     .where(and(liveOrder(storeId), gte(orders.createdAt, lo), lt(orders.createdAt, hi)));
@@ -305,9 +382,24 @@ export async function loadLineFacts(range: DateRange): Promise<LineFact[]> {
   const orderCosts = new Array<number>(inRange.length).fill(0);
   for (const idx of byOrder.values()) {
     const first = inRange[idx[0]!]!;
-    const total =
-      shippingCost({ shippingMethod: first.shippingMethod, shippingCharged: first.orderShipping }, costs) +
-      paymentFee({ totalPrice: first.orderTotal, gateway: first.gateway }, costs);
+    const fact = {
+      day: toDayKey(first.orderCreatedAt, s.timezone),
+      shippingMethod: first.shippingMethod,
+      shippingCharged: first.orderShipping,
+      totalPrice: first.orderTotal,
+      gateway: first.gateway,
+      grossSales: first.orderGross,
+      discounts: first.orderDiscounts,
+      taxes: first.orderTaxes,
+      taxesIncluded: first.taxesIncluded,
+      units: idx.reduce((n, i) => n + inRange[i]!.quantity, 0),
+      weightGrams: first.weightGrams,
+      country: first.country,
+      channel: first.channel,
+      carrier: first.carrier,
+      shippingOverride: first.shippingOverride === null ? null : Number(first.shippingOverride),
+    };
+    const total = shippingCost(fact, costs) + paymentFee(fact, costs);
     const shares = allocateOrderCosts(
       idx.map((i) => inRange[i]!.unitPrice * inRange[i]!.quantity - inRange[i]!.discount),
       total,
@@ -486,15 +578,20 @@ export async function listSyncRuns(limit = 50) {
   return db.select().from(syncRuns).where(eq(syncRuns.storeId, storeId)).orderBy(desc(syncRuns.startedAt)).limit(limit);
 }
 
-/** Distinct gateways and shipping methods seen in orders, for the settings form. */
+/** Distinct gateways, shipping methods, carriers, countries and sales channels seen in orders, for the forms. */
 export async function listCostKeys() {
   const storeId = await currentStoreId();
   const db = await getDb();
-  const [gateways, methods] = await Promise.all([
-    db.selectDistinct({ v: orders.gateway }).from(orders).where(and(eq(orders.storeId, storeId), isNotNull(orders.gateway))),
-    db.selectDistinct({ v: orders.shippingMethod }).from(orders).where(and(eq(orders.storeId, storeId), isNotNull(orders.shippingMethod))),
+  const distinct = (col: AnyColumn) => db.selectDistinct({ v: sql<string | null>`${col}` }).from(orders).where(and(eq(orders.storeId, storeId), isNotNull(col)));
+  const [gateways, methods, carriers, countries, channels] = await Promise.all([
+    distinct(orders.gateway),
+    distinct(orders.shippingMethod),
+    distinct(orders.shippingCarrier),
+    distinct(orders.shipCountry),
+    distinct(orders.salesChannel),
   ]);
-  return { gateways: gateways.map((g) => g.v!).sort(), shippingMethods: methods.map((m) => m.v!).sort() };
+  const list = (rows: { v: string | null }[]) => rows.map((g) => g.v!).sort();
+  return { gateways: list(gateways), shippingMethods: list(methods), carriers: list(carriers), countries: list(countries), channels: list(channels) };
 }
 
 /** Report pages send new installs to onboarding until the first data arrives. */
@@ -584,6 +681,10 @@ export async function loadOrderReceiptData(orderId: string) {
   const s = await settingsFor(storeId);
   const [order] = await db.select().from(orders).where(and(eq(orders.storeId, storeId), eq(orders.id, orderId)));
   if (!order) return null;
+  const [override] = await db
+    .select({ shippingCost: orderCostOverrides.shippingCost })
+    .from(orderCostOverrides)
+    .where(and(eq(orderCostOverrides.storeId, storeId), eq(orderCostOverrides.orderId, orderId)));
   const day = toDayKey(order.createdAt, s.timezone);
   const [lines, refundRows] = await Promise.all([
     db
@@ -616,7 +717,15 @@ export async function loadOrderReceiptData(orderId: string) {
   const dayFacts = await loadPeriodFacts({ from: day, to: day });
   const dayAds = dayFacts.current.ads.reduce((n, a) => n + a.spend, 0);
   return {
-    order: { ...order, day },
+    order: {
+      ...order,
+      day,
+      weightGrams: order.weightGrams,
+      country: order.shipCountry,
+      channel: order.salesChannel,
+      carrier: order.shippingCarrier,
+      shippingOverride: override ? Number(override.shippingCost) : null,
+    },
     items,
     refunds: refundRows.map((r) => ({ day: toDayKey(r.createdAt, s.timezone), amount: r.amount, tax: r.tax })),
     day: { adSpend: dayAds, orders: dayFacts.current.orders.length },

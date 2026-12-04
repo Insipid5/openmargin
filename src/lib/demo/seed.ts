@@ -44,6 +44,9 @@ export async function seedDemoData(db: Db, endDay = toDayKey(new Date(), DEMO_TI
       t.adInsights,
       t.manualAdSpend,
       t.cogsLedger,
+      t.costRules,
+      t.expenses,
+      t.orderCostOverrides,
       t.syncRuns,
       t.notificationChannels,
       t.notificationLog,
@@ -124,6 +127,8 @@ async function insertStore(tx: Db, storeId: number, data: DemoData, digest: { di
   for (const rows of chunk(data.adInsights, 1000)) await tx.insert(t.adInsights).values(s(rows));
   if (data.manualAdSpend.length) for (const rows of chunk(data.manualAdSpend, 1000)) await tx.insert(t.manualAdSpend).values(s(rows));
   await tx.insert(t.cogsLedger).values(s(data.cogsLedger));
+  if (data.costRules.length) await tx.insert(t.costRules).values(s(data.costRules));
+  if (data.expenses.length) await tx.insert(t.expenses).values(s(data.expenses));
 }
 
 async function insertPixel(tx: Db, storeId: number, data: DemoData, name: string, endDay: string, seed: number) {
@@ -151,7 +156,9 @@ export async function ensureDemoData(db: Db) {
   const [stores] = await db.select({ n: count() }).from(t.stores);
   // No pixel settings: the demo predates v0.4's pixel attribution.
   const [pixel] = await db.select({ n: count() }).from(t.pixelSettings);
-  if (row?.last === today && (rules?.n ?? 0) > 0 && (stores?.n ?? 0) >= 2 && (pixel?.n ?? 0) > 0) return;
+  // No cost rules: the demo predates v0.5's cost rules.
+  const [costRules] = await db.select({ n: count() }).from(t.costRules);
+  if (row?.last === today && (rules?.n ?? 0) > 0 && (stores?.n ?? 0) >= 2 && (pixel?.n ?? 0) > 0 && (costRules?.n ?? 0) > 0) return;
   const result = await seedDemoData(db, today);
   console.info(`[demo] generated ${result.orders} orders and ${result.adRows} ad rows ending ${result.endDay}`);
 }

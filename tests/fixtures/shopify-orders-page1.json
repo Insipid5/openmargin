@@ -18,6 +18,14 @@
           "paymentGatewayNames": [
             "shopify_payments"
           ],
+          "totalWeight": "2400",
+          "sourceName": "web",
+          "app": {
+            "name": "Online Store"
+          },
+          "shippingAddress": {
+            "countryCodeV2": "DE"
+          },
           "subtotalPriceSet": {
             "shopMoney": {
               "amount": "108.0",
@@ -61,7 +69,8 @@
           "shippingLines": {
             "nodes": [
               {
-                "title": "Standard"
+                "title": "Standard",
+                "source": "dhl-express"
               }
             ]
           },

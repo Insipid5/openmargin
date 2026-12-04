@@ -21,6 +21,16 @@ export interface OrderFact {
   totalPrice: number;
   cogs: number;
   units: number;
+  /** Order weight in grams (Shopify totalWeight); null when unknown. */
+  weightGrams?: number | null;
+  /** Ship-to country, ISO 3166-1 alpha-2. */
+  country?: string | null;
+  /** Sales channel, e.g. "Online Store", "TikTok". */
+  channel?: string | null;
+  /** Carrier of the first shipping line (Shopify's source or carrier identifier), e.g. "DHL Express". */
+  carrier?: string | null;
+  /** Carrier cost imported per order (CSV); overrides every shipping rule. */
+  shippingOverride?: number | null;
 }
 
 export interface RefundFact {
@@ -75,6 +85,10 @@ export interface CostSettings {
   /** For methods without a rate, treat the shipping the customer paid as the carrier cost. */
   shippingCostFromCharged: boolean;
   monthlyFixedCosts: number;
+  /** Cost rules (src/lib/metrics/cost-rules.ts); without any, the fields above decide alone. */
+  rules?: readonly import("./cost-rules").CostRule[];
+  /** Dated expenses: one-off, recurring, % of ad spend or % of revenue. Counted with fixed costs. */
+  expenses?: readonly import("./cost-rules").Expense[];
 }
 
 export interface Summary {
@@ -97,10 +111,16 @@ export interface Summary {
   grossProfit: number;
   /** Carrier cost + fulfilment cost. */
   shippingCost: number;
+  /** Payment gateway fees plus sales-channel commissions. */
   paymentFees: number;
+  /** The sales-channel commission part of `paymentFees`. */
+  channelFees: number;
   adSpend: number;
   contributionMargin: number;
+  /** Monthly fixed costs from settings plus every expense in the range. */
   fixedCosts: number;
+  /** The expenses part of `fixedCosts` (needs the range: one-off, recurring, agency %, revenue %). */
+  expenses: number;
   netProfit: number;
   /** Net profit / net revenue, as a fraction (0.12 = 12 %). */
   margin: number | null;

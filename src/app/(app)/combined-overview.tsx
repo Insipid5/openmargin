@@ -9,7 +9,7 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { costSettings, loadLineFacts, loadPeriodFacts } from "@/lib/data";
 import { integer, money, multiple, percent } from "@/lib/format";
 import { fxTable, getInstance } from "@/lib/fx";
-import { aggregateAds, combineSeries, combineSummaries, dailySeries, daysBetween, pctChange, productProfit, rateInto, summarize, type DateRange } from "@/lib/metrics";
+import { aggregateAds, combineSeries, combineSummaries, dailySeries, daysBetween, pctChange, previousRange, productProfit, rateInto, summarize, type DateRange } from "@/lib/metrics";
 import { heroLines, overviewHeroProps } from "@/lib/overview-hero";
 import { withStore } from "@/lib/stores";
 import type { Store } from "@/db/schema";
@@ -19,12 +19,12 @@ import { currentTheme } from "@/themes/server";
 import { themeSlots } from "@/themes/slots";
 
 /** One store's numbers for the range, in its own currency. */
-async function storePart(store: Store, range: DateRange, days: number) {
+async function storePart(store: Store, range: DateRange) {
   return withStore(store.id, async () => {
     const [{ current, previous, settings }, lines] = await Promise.all([loadPeriodFacts(range), loadLineFacts(range)]);
     const costs = costSettings(settings);
-    const cur = summarize(current.orders, current.refunds, current.ads, costs, days);
-    const prev = summarize(previous.orders, previous.refunds, previous.ads, costs, days);
+    const cur = summarize(current.orders, current.refunds, current.ads, costs, { from: range.from, to: range.to });
+    const prev = summarize(previous.orders, previous.refunds, previous.ads, costs, previousRange(range));
     const campaigns = aggregateAds(current.ads, "campaign", { netRevenue: cur.netRevenue, contributionRateBeforeAds: cur.contributionRateBeforeAds });
     return {
       store,
@@ -45,7 +45,7 @@ async function storePart(store: Store, range: DateRange, days: number) {
  */
 export async function CombinedOverview({ stores, range }: { stores: Store[]; range: DateRange & { preset: number | null; today: string } }) {
   const days = daysBetween(range.from, range.to);
-  const [inst, parts, slots, { theme }] = await Promise.all([getInstance(), Promise.all(stores.map((s) => storePart(s, range, days))), themeSlots(), currentTheme()]);
+  const [inst, parts, slots, { theme }] = await Promise.all([getInstance(), Promise.all(stores.map((s) => storePart(s, range))), themeSlots(), currentTheme()]);
   const { OverviewHero } = slots;
   const layout = THEMES[theme].overview;
   const rc = inst.reportingCurrency;

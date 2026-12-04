@@ -19,7 +19,7 @@ export async function buildDailyReport(day?: DayKey): Promise<DailyReport> {
   const facts = await loadFacts({ from, to: target });
   const costs = costSettings(facts.settings);
   const onDay = <T extends { day: string }>(xs: T[]) => xs.filter((x) => x.day === target);
-  const summary = summarize(onDay(facts.orders), onDay(facts.refunds), onDay(facts.ads), costs, 1);
+  const summary = summarize(onDay(facts.orders), onDay(facts.refunds), onDay(facts.ads), costs, { from: target, to: target });
   const before = dailySeries(facts.orders, facts.refunds, facts.ads, costs, from, addDays(target, -1));
   const hasHistory = before.some((p) => p.orders > 0 || p.adSpend > 0);
   const avg = (k: "netProfit" | "adSpend") => (hasHistory ? before.reduce((n, p) => n + p[k], 0) / before.length : null);
