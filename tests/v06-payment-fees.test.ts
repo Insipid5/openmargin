@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { orderCosts, type CostRule } from "@/lib/metrics/cost-rules";
+import { productProfit } from "@/lib/metrics/products";
+import { restockedQuantity } from "@/lib/metrics/restock";
 import type { CostSettings, OrderFact } from "@/lib/metrics/types";
 import { isFeesAccessError } from "@/lib/shopify/client";
 import { actualPaymentFee, parseOrder, parseRefund } from "@/lib/shopify/parse";
@@ -155,5 +157,41 @@ describe("gift cards", () => {
     });
     expect(r.amount).toBe(10);
     expect(r.lines).toEqual([{ lineId: "a", quantity: 1 }]);
+  });
+});
+
+describe("refunds and restocking", () => {
+  it("brings cost of goods back only for units Shopify restocked", () => {
+    expect(restockedQuantity({ quantity: 2, restocked: true })).toBe(2);
+    expect(restockedQuantity({ quantity: 2, restocked: false })).toBe(0);
+    // Refunds synced before the flag was read keep counting as restocked.
+    expect(restockedQuantity({ quantity: 2 })).toBe(2);
+  });
+
+  it("reads the flag from the refund", () => {
+    const r = parseRefund({
+      id: "gid://shopify/Refund/2",
+      createdAt: "2026-12-02T10:00:00Z",
+      order: { id: "gid://shopify/Order/1" },
+      totalRefundedSet: { shopMoney: { amount: "20" } },
+      refundLineItems: {
+        nodes: [
+          { quantity: 1, restocked: false, lineItem: { id: "a" }, totalTaxSet: null },
+          { quantity: 1, restocked: true, lineItem: { id: "b" }, totalTaxSet: null },
+        ],
+      },
+    });
+    expect(r.lines).toEqual([
+      { lineId: "a", quantity: 1, restocked: false },
+      { lineId: "b", quantity: 1, restocked: true },
+    ]);
+  });
+
+  it("keeps the cost of a damaged unit that was refunded but not restocked", () => {
+    const base = { productId: "p", productTitle: "Mug", variantId: "v", variantTitle: "Default", quantity: 2, netSales: 40, cogs: 16, refundedQuantity: 1 };
+    const [kept] = productProfit([{ ...base, restockedQuantity: 0 }]);
+    const [back] = productProfit([{ ...base, restockedQuantity: 1 }]);
+    expect(kept!.cogs).toBeCloseTo(16, 6);
+    expect(back!.cogs).toBeCloseTo(8, 6);
   });
 });

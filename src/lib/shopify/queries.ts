@@ -108,7 +108,7 @@ export const ORDER_LINES_QUERY = /* GraphQL */ `
   }
 `;
 
-const REFUND_LINE_FIELDS = `quantity lineItem { id isGiftCard } subtotalSet { ${money} } totalTaxSet { ${money} }`;
+const REFUND_LINE_FIELDS = `quantity restocked lineItem { id isGiftCard } subtotalSet { ${money} } totalTaxSet { ${money} }`;
 
 /** Refund details by ID: money returned, the tax inside it, and which line items. */
 export const REFUNDS_QUERY = /* GraphQL */ `

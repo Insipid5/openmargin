@@ -12,6 +12,8 @@ export interface LineFact {
   netSales: number;
   cogs: number;
   refundedQuantity: number;
+  /** Refunded units Shopify restocked: their COGS comes back. Defaults to refundedQuantity. */
+  restockedQuantity?: number;
   /**
    * This line's share of its order's shipping, fulfilment and payment fee, split by
    * line revenue. Used for per-product break-even ROAS and max CPA. Defaults to 0.
@@ -78,7 +80,7 @@ function addLine(acc: Acc, line: LineFact) {
   acc.refunded += line.refundedQuantity;
   acc.netSales += line.netSales;
   acc.refunds += unitNet * line.refundedQuantity;
-  acc.cogs += line.cogs - unitCogs * line.refundedQuantity;
+  acc.cogs += line.cogs - unitCogs * (line.restockedQuantity ?? line.refundedQuantity);
   acc.orderCosts += line.orderCosts ?? 0;
   acc.lines += 1;
   if (line.orderId) acc.orderIds.add(line.orderId);
@@ -126,7 +128,7 @@ const sortByProfit = (rows: ProductStats[]) => rows.sort((a, b) => b.grossProfit
 
 /**
  * Profit per product and variant: net sales − refunded sales − COGS. Refunded
- * units are assumed restocked, so their COGS is reversed. Sorted by gross profit.
+ * units Shopify restocked get their COGS back. Sorted by gross profit.
  */
 export function productProfit(lines: readonly LineFact[]): ProductStats[] {
   const products = new Map<string, Acc>();

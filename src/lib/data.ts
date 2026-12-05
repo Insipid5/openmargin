@@ -1,4 +1,5 @@
 import "server-only";
+import { restockedQuantity } from "@/lib/metrics/restock";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, min, or, sql, type AnyColumn } from "drizzle-orm";
 import { cache } from "react";
 import { isDemo } from "@/lib/auth";
@@ -234,7 +235,7 @@ async function refundedLineCosts(db: Db, storeId: number, s: StoreSettings, rows
 
 /** Every refund of these orders, whenever it happened: amount (ex-tax) and the COGS it reverses, per order. */
 async function refundsByOrder(db: Db, storeId: number, s: StoreSettings, orderIds: readonly string[]): Promise<Map<string, { amount: number; cogsReversed: number }>> {
-  const rows: { orderId: string; amount: number; lines: { lineId: string; quantity: number }[] }[] = [];
+  const rows: { orderId: string; amount: number; lines: { lineId: string; quantity: number; restocked?: boolean }[] }[] = [];
   for (const ids of chunked([...orderIds], 2000)) {
     rows.push(...(await db.select({ orderId: refunds.orderId, amount: refunds.amount, lines: refunds.lines }).from(refunds).where(and(eq(refunds.storeId, storeId), inArray(refunds.orderId, ids)))));
   }
@@ -243,7 +244,7 @@ async function refundsByOrder(db: Db, storeId: number, s: StoreSettings, orderId
   for (const r of rows) {
     const t = out.get(r.orderId) ?? { amount: 0, cogsReversed: 0 };
     t.amount += r.amount;
-    t.cogsReversed += r.lines.reduce((sum, l) => sum + (unitCosts.get(l.lineId) ?? 0) * l.quantity, 0);
+    t.cogsReversed += r.lines.reduce((sum, l) => sum + (unitCosts.get(l.lineId) ?? 0) * restockedQuantity(l), 0);
     out.set(r.orderId, t);
   }
   return out;
@@ -278,7 +279,7 @@ async function loadRefunds(db: Db, storeId: number, range: DateRange, s: StoreSe
     amount: r.amount,
     tax: r.tax,
     isNewCustomerOrder: r.firstOrderAt !== null && r.orderCreatedAt.getTime() <= r.firstOrderAt.getTime(),
-    cogsReversed: r.lines.reduce((sum, l) => sum + (unitCosts.get(l.lineId) ?? 0) * l.quantity, 0),
+    cogsReversed: r.lines.reduce((sum, l) => sum + (unitCosts.get(l.lineId) ?? 0) * restockedQuantity(l), 0),
   }));
 }
 
@@ -378,9 +379,14 @@ export async function loadLineFacts(range: DateRange): Promise<LineFact[]> {
   });
   const orderIds = [...new Set(inRange.map((r) => r.orderId))];
   const refunded = new Map<string, number>();
+  const restocked = new Map<string, number>();
   for (const ids of chunked(orderIds, 2000)) {
     const refundRows = await db.select({ lines: refunds.lines }).from(refunds).where(and(eq(refunds.storeId, storeId), inArray(refunds.orderId, ids)));
-    for (const r of refundRows) for (const l of r.lines) refunded.set(l.lineId, (refunded.get(l.lineId) ?? 0) + l.quantity);
+    for (const r of refundRows)
+      for (const l of r.lines) {
+        refunded.set(l.lineId, (refunded.get(l.lineId) ?? 0) + l.quantity);
+        restocked.set(l.lineId, (restocked.get(l.lineId) ?? 0) + restockedQuantity(l));
+      }
   }
 
   // Each order's shipping, fulfilment and payment fee, split over its lines by line revenue.
@@ -427,6 +433,7 @@ export async function loadLineFacts(range: DateRange): Promise<LineFact[]> {
     netSales: (r.unitPrice * r.quantity - r.discount) * exTaxShare(r),
     cogs: Number(r.unitCost) * r.quantity,
     refundedQuantity: Math.min(r.quantity, refunded.get(r.lineId) ?? 0),
+    restockedQuantity: Math.min(r.quantity, restocked.get(r.lineId) ?? 0),
   }));
 }
 
@@ -706,7 +713,12 @@ export async function loadOrderReceiptData(orderId: string) {
   const variantIds = [...new Set(lines.map((l) => l.line.variantId).filter((v): v is string => Boolean(v)))];
   const ledger = variantIds.length ? await db.select().from(cogsLedger).where(and(eq(cogsLedger.storeId, storeId), inArray(cogsLedger.variantId, variantIds))) : [];
   const refundedQty = new Map<string, number>();
-  for (const r of refundRows) for (const l of r.lines) refundedQty.set(l.lineId, (refundedQty.get(l.lineId) ?? 0) + l.quantity);
+  const restockedQty = new Map<string, number>();
+  for (const r of refundRows)
+    for (const l of r.lines) {
+      refundedQty.set(l.lineId, (refundedQty.get(l.lineId) ?? 0) + l.quantity);
+      restockedQty.set(l.lineId, (restockedQty.get(l.lineId) ?? 0) + restockedQuantity(l));
+    }
   const items = lines.map(({ line, shopifyCost }) => ({
     id: line.id,
     title: line.title,
@@ -717,6 +729,7 @@ export async function loadOrderReceiptData(orderId: string) {
     unitPrice: line.unitPrice,
     discount: line.discount,
     refundedQuantity: Math.min(line.quantity, refundedQty.get(line.id) ?? 0),
+    restockedQuantity: Math.min(line.quantity, restockedQty.get(line.id) ?? 0),
     cost: costOnDate(
       ledger.filter((e) => e.variantId === line.variantId),
       day,

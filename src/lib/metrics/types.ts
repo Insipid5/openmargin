@@ -44,7 +44,7 @@ export interface RefundFact {
   tax?: number;
   /** The refunded order was the customer's first order (for new-customer revenue). */
   isNewCustomerOrder?: boolean;
-  /** COGS of refunded units; added back when items are assumed restocked. */
+  /** COGS of refunded units Shopify restocked; it comes back off COGS. */
   cogsReversed: number;
 }
 

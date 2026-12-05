@@ -324,7 +324,7 @@ Syncs start when you connect a source and when you press **Sync now**. For autom
 curl -X POST "$APP_URL/api/cron/sync" -H "Authorization: Bearer $CRON_SECRET"
 ```
 
-`APP_URL` is where your copy is served. Without `CRON_SECRET` the endpoint is switched off. The answer is `200` with each connector's result, also when one of them failed (an expired Meta token while Shopify synced gives `"partial": true`, and the error shows on Connections); it is `500` only when nothing synced, so a scheduler that alerts on errors stays quiet for a partial failure. The same call sends the daily digest once a day after the hour you pick; email needs `SMTP_FROM` plus `RESEND_API_KEY`, `BREVO_API_KEY` or `SMTP_URL` ([docs/digest.md](docs/digest.md)).
+`APP_URL` is where your copy is served. Without `CRON_SECRET` the endpoint is switched off. The answer is `200` with each connector's result, also when one of them failed (an expired Meta token while Shopify synced gives `"partial": true`, and the error shows on Connections); it is `500` when nothing synced. Call `/api/cron/sync?strict=1` to get `500` whenever any connector failed, so your scheduler alerts on it. A failed connector is never silent either way: it shows on Connections and Data health and goes out as an alert in the daily digest. The same call sends the daily digest once a day after the hour you pick; email needs `SMTP_FROM` plus `RESEND_API_KEY`, `BREVO_API_KEY` or `SMTP_URL` ([docs/digest.md](docs/digest.md)).
 
 ### Connecting Shopify and Meta
 
@@ -385,7 +385,7 @@ For knowing your real profit, yes: net profit per day after every cost, MER, CAC
 Check them on your own store: the [Side-by-side check](#trust-the-numbers-before-you-switch) compares revenue with Shopify's own totals to the cent and compares any daily export from your current tool, line by line, with the reason for each difference. The profit maths is plain TypeScript with unit tests, and a 120,000-order generated store matches to the cent through the real sync.
 
 **How are refunds, gift cards, duties, chargebacks and subscriptions counted?**
-- Refunds count on the day the money went back, like Shopify's reports. Refunded units are treated as restocked, so their cost of goods comes back.
+- Refunds count on the day the money went back, like Shopify's reports. Refunded units get their cost of goods back when the refund restocked them in Shopify; a damaged or unreturned item keeps its cost.
 - Gift cards you sell are not sales (you owe the goods); orders paid with a gift card count in full, as in Shopify's reports.
 - Duties, tips and import taxes collected at checkout are passed on, not revenue; the revenue check against Shopify names them.
 - Shopify Payments fees are the ones Shopify charged, including any extra fees it lists on the transaction.

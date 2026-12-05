@@ -311,7 +311,7 @@ export const refunds = pgTable(
     /** Tax returned with this refund. */
     tax: money("tax").notNull().default(0),
     /** [{ lineId, quantity }] — used for refund rates and to reverse COGS. */
-    lines: jsonb("lines").$type<{ lineId: string; quantity: number }[]>().notNull().default([]),
+    lines: jsonb("lines").$type<{ lineId: string; quantity: number; restocked?: boolean }[]>().notNull().default([]),
   },
   (t) => [
     primaryKey({ columns: [t.storeId, t.id] }),

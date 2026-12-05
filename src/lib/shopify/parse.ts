@@ -63,7 +63,7 @@ export interface ShopifyRefundNode {
   createdAt: string;
   order: { id: string };
   totalRefundedSet: MoneySet;
-  refundLineItems: Connection<{ quantity: number; lineItem: { id: string; isGiftCard?: boolean | null }; subtotalSet?: MoneySet | null; totalTaxSet: MoneySet | null }>;
+  refundLineItems: Connection<{ quantity: number; restocked?: boolean | null; lineItem: { id: string; isGiftCard?: boolean | null }; subtotalSet?: MoneySet | null; totalTaxSet: MoneySet | null }>;
   refundShippingLines?: Connection<{ taxAmountSet: MoneySet | null }>;
 }
 
@@ -104,7 +104,7 @@ export type ParsedRefund = {
   amount: number;
   /** Tax inside the refund (line items and shipping). */
   tax: number;
-  lines: { lineId: string; quantity: number }[];
+  lines: { lineId: string; quantity: number; restocked?: boolean }[];
 };
 
 export interface ParsedOrder {
@@ -269,7 +269,7 @@ export function parseRefund(node: ShopifyRefundNode): ParsedRefund {
     createdAt: new Date(node.createdAt),
     amount: round2(Math.max(0, total - tax - giftCards)),
     tax,
-    lines: node.refundLineItems.nodes.filter((n) => !n.lineItem.isGiftCard).map((n) => ({ lineId: n.lineItem.id, quantity: n.quantity })),
+    lines: node.refundLineItems.nodes.filter((n) => !n.lineItem.isGiftCard).map((n) => ({ lineId: n.lineItem.id, quantity: n.quantity, ...(typeof n.restocked === "boolean" ? { restocked: n.restocked } : {}) })),
   };
 }
 
