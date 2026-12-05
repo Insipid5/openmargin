@@ -36,9 +36,9 @@ export type CronRow = { store: number; provider: string; status: string; records
  * retry or alert on it. So the answer is 200 with every connector's result, and 500 only when every
  * connector that ran failed (nothing synced at all). Skipped runs (one already running) are neither.
  */
-export function cronOutcome(results: readonly CronRow[]): { status: 200 | 500; summary: { ok: number; failed: number; skipped: number; partial: boolean } } {
+export function cronOutcome(results: readonly CronRow[], strict = false): { status: 200 | 500; summary: { ok: number; failed: number; skipped: number; partial: boolean } } {
   const ok = results.filter((r) => r.status === "success").length;
   const failed = results.filter((r) => r.status === "error").length;
   const skipped = results.length - ok - failed;
-  return { status: failed > 0 && ok === 0 ? 500 : 200, summary: { ok, failed, skipped, partial: failed > 0 && ok > 0 } };
+  return { status: failed > 0 && (strict || ok === 0) ? 500 : 200, summary: { ok, failed, skipped, partial: failed > 0 && ok > 0 } };
 }

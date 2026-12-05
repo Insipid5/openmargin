@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 const INFO = {
   name: brand.slug,
-  version: "0.5.0",
+  version: "0.6.0",
   instructions:
     "Read-only profit data for one or more Shopify stores. Call list_stores first when a token can read several; pass store to the other tools. Money is in that store's currency. Ranges are 7, 30 or 90 days, or from/to dates. For questions about why profit moved, call explain_profit_change and use its numbers. For which channels or campaigns drove orders, call get_attribution (pixel data; say which model you used).",
 };

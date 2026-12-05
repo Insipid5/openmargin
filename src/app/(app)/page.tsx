@@ -126,7 +126,8 @@ export default async function OverviewPage({ searchParams }: { searchParams: Sea
           value: multiple(cur.breakEvenRoas),
           delta: d(cur.breakEvenRoas, prev.breakEvenRoas),
           goodWhen: "down",
-          hint: "The MER at which ads pay for themselves: net revenue ÷ (net revenue − COGS − shipping − fees). Below this, ads lose money.",
+          hint: "The MER at which ads pay for themselves: net revenue ÷ (net revenue − COGS − shipping − fees). Below this, ads lose money. The figure under it also covers fixed costs and expenses: the MER the whole business needs to break even.",
+          sub: `With fixed costs ${multiple(cur.fullBreakEvenMer)}`,
         },
         {
           label: "Contribution margin",

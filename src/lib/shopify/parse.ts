@@ -22,7 +22,12 @@ export interface ShopifyLineItemNode {
   variant: { id: string } | null;
   originalUnitPriceSet: MoneySet;
   totalDiscountSet: MoneySet | null;
+  /** Gift cards sold are money owed, not sales (as in Shopify's reports); they count when redeemed. */
+  isGiftCard?: boolean | null;
 }
+
+/** Lines that are sales: everything except gift cards sold. */
+const isSale = (li: ShopifyLineItemNode) => !li.isGiftCard;
 
 export interface ShopifyOrderNode {
   id: string;
@@ -48,7 +53,7 @@ export interface ShopifyOrderNode {
   app?: { name: string | null } | null;
   shippingAddress?: { countryCodeV2: string | null } | null;
   shippingLines: Connection<{ title: string; source?: string | null }>;
-  transactions: { kind: string; status: string; gateway: string | null }[];
+  transactions: { kind: string; status: string; gateway: string | null; fees?: { amount: { amount: string; currencyCode: string } }[] }[];
   lineItems: Connection<ShopifyLineItemNode>;
   refunds: { id: string }[];
 }
@@ -58,7 +63,7 @@ export interface ShopifyRefundNode {
   createdAt: string;
   order: { id: string };
   totalRefundedSet: MoneySet;
-  refundLineItems: Connection<{ quantity: number; lineItem: { id: string }; totalTaxSet: MoneySet | null }>;
+  refundLineItems: Connection<{ quantity: number; restocked?: boolean | null; lineItem: { id: string; isGiftCard?: boolean | null }; subtotalSet?: MoneySet | null; totalTaxSet: MoneySet | null }>;
   refundShippingLines?: Connection<{ taxAmountSet: MoneySet | null }>;
 }
 
@@ -99,7 +104,7 @@ export type ParsedRefund = {
   amount: number;
   /** Tax inside the refund (line items and shipping). */
   tax: number;
-  lines: { lineId: string; quantity: number }[];
+  lines: { lineId: string; quantity: number; restocked?: boolean }[];
 };
 
 export interface ParsedOrder {
@@ -125,6 +130,7 @@ export interface ParsedOrder {
     shipCountry: string | null;
     salesChannel: string | null;
     shippingCarrier: string | null;
+    paymentFee: number | null;
   };
   lines: ParsedLine[];
   /** Line items beyond the first page; fetch them with ORDER_LINES_QUERY from this cursor. */
@@ -141,6 +147,25 @@ function primaryGateway(node: ShopifyOrderNode): string | null {
     (t) => (t.kind === "SALE" || t.kind === "CAPTURE" || t.kind === "AUTHORIZATION") && t.status === "SUCCESS",
   );
   return tx?.gateway ?? node.paymentGatewayNames[0] ?? null;
+}
+
+/**
+ * Processing fees Shopify Payments charged on the order's successful sales and captures, in the
+ * order's currency. Null when Shopify reports none (other gateways, or fees not read): the payment
+ * fee then comes from cost rules or settings.
+ */
+export function actualPaymentFee(node: Pick<ShopifyOrderNode, "transactions" | "currencyCode">): number | null {
+  let total = 0;
+  let seen = false;
+  for (const t of node.transactions) {
+    if (!(t.kind === "SALE" || t.kind === "CAPTURE") || t.status !== "SUCCESS" || !t.fees?.length) continue;
+    for (const f of t.fees) {
+      if (f.amount.currencyCode !== node.currencyCode) return null;
+      total += Number(f.amount.amount);
+      seen = true;
+    }
+  }
+  return seen && Number.isFinite(total) ? Math.round(total * 100) / 100 : null;
 }
 
 const SOURCE_NAMES: Record<string, string> = { web: "Online Store", pos: "Point of Sale", shopify_draft_order: "Draft Orders", iphone: "Shopify mobile", android: "Shopify mobile" };
@@ -189,7 +214,7 @@ export function grossSalesOf(lines: readonly ParsedLine[]): number {
 }
 
 export function parseOrder(node: ShopifyOrderNode): ParsedOrder {
-  const lines = node.lineItems.nodes.map((li) => parseLineItem(node.id, li));
+  const lines = node.lineItems.nodes.filter(isSale).map((li) => parseLineItem(node.id, li));
   const firstOrder = node.customer?.orders?.nodes[0]?.createdAt ?? node.createdAt;
   const more = node.lineItems.pageInfo?.hasNextPage ? (node.lineItems.pageInfo.endCursor ?? null) : null;
 
@@ -216,6 +241,7 @@ export function parseOrder(node: ShopifyOrderNode): ParsedOrder {
       shipCountry: node.shippingAddress?.countryCodeV2?.toUpperCase() ?? null,
       salesChannel: salesChannelOf(node),
       shippingCarrier: carrierOf(node.shippingLines.nodes[0]),
+      paymentFee: actualPaymentFee(node),
     },
     lines,
     moreLines: more,
@@ -235,13 +261,15 @@ export function parseRefund(node: ShopifyRefundNode): ParsedRefund {
   const lineTax = node.refundLineItems.nodes.reduce((s, n) => s + amount(n.totalTaxSet), 0);
   const shippingTax = (node.refundShippingLines?.nodes ?? []).reduce((s, n) => s + amount(n.taxAmountSet), 0);
   const tax = Math.min(total, round2(lineTax + shippingTax));
+  // A refunded gift card was never counted as a sale, so it is not a refund of sales either.
+  const giftCards = node.refundLineItems.nodes.filter((n) => n.lineItem.isGiftCard).reduce((s, n) => s + amount(n.subtotalSet ?? null), 0);
   return {
     id: node.id,
     orderId: node.order.id,
     createdAt: new Date(node.createdAt),
-    amount: round2(Math.max(0, total - tax)),
+    amount: round2(Math.max(0, total - tax - giftCards)),
     tax,
-    lines: node.refundLineItems.nodes.map((n) => ({ lineId: n.lineItem.id, quantity: n.quantity })),
+    lines: node.refundLineItems.nodes.filter((n) => !n.lineItem.isGiftCard).map((n) => ({ lineId: n.lineItem.id, quantity: n.quantity, ...(typeof n.restocked === "boolean" ? { restocked: n.restocked } : {}) })),
   };
 }
 
@@ -267,7 +295,7 @@ export function parseOrderLinesPage(json: unknown, orderId: string): { lines: Pa
   const conn = (json as { data?: { order?: { lineItems?: Connection<ShopifyLineItemNode> } | null } }).data?.order?.lineItems;
   if (!conn) throw new Error("Shopify response has no data.order.lineItems");
   return {
-    lines: conn.nodes.map((li) => parseLineItem(orderId, li)),
+    lines: conn.nodes.filter(isSale).map((li) => parseLineItem(orderId, li)),
     pageInfo: conn.pageInfo ?? { hasNextPage: false, endCursor: null },
   };
 }

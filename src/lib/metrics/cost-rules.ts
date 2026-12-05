@@ -67,7 +67,7 @@ export interface CostLine {
   /** The rule that produced it, if any. */
   ruleId: number | null;
   /** override: per-order CSV; rule; settings: the simple settings; charged: shipping the customer paid; none: nothing applies. */
-  source: "override" | "rule" | "settings" | "charged" | "none";
+  source: "override" | "rule" | "settings" | "charged" | "none" | "shopify";
   /** One line for the receipt: "DHL zone 2, DE, 2.40 kg → 7.40 (rule #3)". */
   detail: string;
 }
@@ -86,7 +86,7 @@ export interface OrderCosts {
 
 /** The order fields the rules look at. */
 export type RuleOrder = Pick<OrderFact, "day" | "gateway" | "shippingMethod" | "shippingCharged" | "totalPrice" | "units"> &
-  Partial<Pick<OrderFact, "grossSales" | "discounts" | "taxes" | "taxesIncluded" | "weightGrams" | "country" | "channel" | "carrier" | "shippingOverride">>;
+  Partial<Pick<OrderFact, "grossSales" | "discounts" | "taxes" | "taxesIncluded" | "weightGrams" | "country" | "channel" | "carrier" | "shippingOverride" | "actualPaymentFee">>;
 
 export const toCents = (amount: number) => Math.round((amount + Math.sign(amount) * Number.EPSILON) * 100);
 export const fromCents = (cents: number) => cents / 100;
@@ -301,9 +301,19 @@ export function orderCosts(o: RuleOrder, s: CostSettings): OrderCosts {
     }
   }
 
-  // Payment fee.
+  // Payment fee: what Shopify Payments actually charged, else the matching rule, else settings.
   const gwRule = pickRule(rules, "gateway", o);
-  if (gwRule) {
+  if (o.actualPaymentFee !== undefined && o.actualPaymentFee !== null) {
+    lines.push({
+      key: "fees:gateway",
+      kind: "gateway",
+      label: "Payment fee",
+      amount: o.actualPaymentFee,
+      ruleId: null,
+      source: "shopify",
+      detail: `${o.gateway ?? "Shopify Payments"}: ${o.actualPaymentFee.toFixed(2)} charged (from Shopify)`,
+    });
+  } else if (gwRule) {
     lines.push(ruleLine("fees:gateway", gwRule, o));
   } else {
     if (any("gateway") && o.totalPrice > 0) unmatched.push("gateway");

@@ -4,6 +4,18 @@
 
 - Cloud control: when `RAILWAY_API_TOKEN` (an account token) is set it is used for every Railway call, so new customers' app services get their GitHub source attached (a project token is refused `deploymentTriggerCreate`, verified live). Target project and environment default to cloud control's own. Owner alerts for this failure say how to finish by hand.
 
+## 0.6.0 (2026-12-05)
+
+- **Side-by-side check** (`/side-by-side`): five live checks on the synced data (revenue against Shopify's own totals, every variant with a cost, shipping and fees matched to a rule, ad spend complete, profit against your records) and a day-by-day comparison with a daily CSV from Triple Whale, Lifetimely, TrueProfit, BeProfit, Shopify's sales report or a spreadsheet. Columns are matched by name; each line shows matching days, totals and the likely reason for a difference: tax or shipping included on one side, refunds on another day, a time-zone shift, a channel missing, a currency ratio or spend counted twice. Nothing is stored. The demo has a sample Shopify report.
+- **Scale test** (`tests/scale.test.ts`): a generated store goes through the real Shopify client and sync against a stand-in for the Admin GraphQL API with Shopify's rate limit on a virtual clock, and every day must match the generator to the cent. CI runs 3,000 orders; `SCALE_ORDERS=120000` runs a year of a large store.
+- **Real Shopify Payments fees**: the sync reads the processing fee Shopify charged on each order's transactions (migration `0010_payment_fee`, a nullable column) and uses it instead of the estimate. Other gateways keep their cost rule or settings rate; the receipt says which. Orders synced before 0.6.0 get their fee at their next update, or all at once with **Re-read order details** in Costs (last 365 days).
+- **Break-even MER with fixed costs** under the Break-even MER tile and in the API (`fullBreakEvenMer`): the MER the whole business needs once fixed costs and expenses are paid, next to the MER at which ads alone pay for themselves.
+- **Refunds follow Shopify's restock flag**: refunded units get their cost of goods back only when the refund restocked them, so a damaged or unreturned item keeps its cost. Refunds synced earlier keep the old behaviour until they are re-read.
+- **Scheduled sync `?strict=1`** answers 500 whenever any connector failed, for schedulers that should alert on it.
+- **Gift cards** sold are left out of sales and refunds, as in Shopify's reports; orders paid with a gift card count in full.
+- README: Security, Backups and updates, and how refunds, gift cards, duties, chargebacks, subscriptions and landed costs are counted.
+- README leads with what OpenMargin does well, a "Trust the numbers" section and a comparison with Triple Whale, Lifetimely, TrueProfit, BeProfit and Polar Analytics (prices checked 5 Dec 2026), with a page for each in `docs/compare/`.
+
 ## 0.5.0 (2026-12-04)
 
 One release for five pull requests (#2 to #6): costs as you are billed, a monthly P&L for the accountant, guided setup, the switch kit, Google and TikTok spend (beta), the Today screen, and cloud-control fixes. Upgrading runs two migrations, `0008_cost_rules` then `0009_switch_today`, on Postgres and PGlite alike; nothing is moved or deleted, and monthly fixed costs in Costs & settings keep counting next to the new expenses.

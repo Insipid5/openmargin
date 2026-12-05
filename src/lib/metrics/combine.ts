@@ -51,6 +51,7 @@ export function combineSummaries(parts: readonly { summary: Summary; rate: numbe
     adSpendShare: ratio(t.adSpend, t.netRevenue),
     contributionRateBeforeAds: ratio(contributionBeforeAds, t.netRevenue),
     breakEvenRoas: contributionBeforeAds > 0 ? t.netRevenue / contributionBeforeAds : null,
+    fullBreakEvenMer: contributionBeforeAds - t.fixedCosts > 0 ? t.netRevenue / (contributionBeforeAds - t.fixedCosts) : null,
     aov: ratio(t.grossSales - t.discounts - t.includedTax, t.orders),
     cac: ratio(t.adSpend, t.newCustomers),
     ncRoas: ratio(t.newCustomerRevenue, t.adSpend),

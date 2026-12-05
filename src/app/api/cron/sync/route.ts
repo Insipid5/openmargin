@@ -19,7 +19,7 @@ const STORE_TIMEOUT_MS = 4 * 60_000;
 
 const errorOf = (err: unknown) => ({ status: "error", reason: err instanceof Error ? err.message : String(err) });
 
-async function sweep(db: Db) {
+async function sweep(db: Db, strict = false) {
   const all = await db.select({ id: stores.id, name: stores.name }).from(stores).orderBy(asc(stores.id));
   const perStore = await forEachLimited(all, STORE_CONCURRENCY, STORE_TIMEOUT_MS, async (store) => {
     const results = await runSync(db, store.id, "cron");
@@ -31,7 +31,7 @@ async function sweep(db: Db) {
     r.ok ? r.value.results.map((x) => ({ ...x, store: all[i]!.id })) : [{ provider: "all", status: "error", records: 0, message: r.error, store: all[i]!.id }],
   );
   const notifications = perStore.map((r, i) => ({ store: all[i]!.id, ...(r.ok ? r.value.notifications : { status: "error", reason: r.error }) }));
-  const outcome = cronOutcome(results);
+  const outcome = cronOutcome(results, strict);
   const fx = await scheduledFxRefresh(db).catch(errorOf);
   // Retention: with DATA_RETENTION_DAYS set, older orders and ad rows are deleted after every scheduled sync.
   const retention = env.retentionDays ? await pruneOldData(db, env.retentionDays).catch(errorOf) : undefined;
@@ -46,7 +46,7 @@ const globalForCron = globalThis as unknown as { __cronSweep?: Promise<unknown> 
  * Scheduled sync, then the daily digest and alerts when due. Requires `Authorization: Bearer <CRON_SECRET>`.
  * Stores run four at a time, each given up to 4 minutes before the answer moves on. The answer is 200
  * with per-connector results even when some connectors failed (`partial: true`), and 500 only when every
- * connector failed. With `?async=1`
+ * connector failed; with `?strict=1`, 500 when any connector failed. With `?async=1`
  * the sweep starts in the background and the answer is 202 at once (one sweep at a time).
  */
 async function handle(req: NextRequest) {
@@ -74,7 +74,8 @@ async function handle(req: NextRequest) {
   }
   // 200 with every connector's result, also when one of them failed (an expired Meta token while
   // Shopify synced); 500 only when nothing synced at all. See cronOutcome.
-  const { outcome, body } = await sweep(db);
+  const strict = ["1", "true"].includes(req.nextUrl.searchParams.get("strict") ?? "");
+  const { outcome, body } = await sweep(db, strict);
   return NextResponse.json(body, { status: outcome.status, headers: { "Cache-Control": "no-store" } });
 }
 

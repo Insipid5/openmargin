@@ -29,6 +29,8 @@ export interface ReceiptLineItem {
   discount: number;
   cost: ResolvedCost;
   refundedQuantity: number;
+  /** Refunded units Shopify restocked; defaults to refundedQuantity. */
+  restockedQuantity?: number;
 }
 
 export interface ReceiptRefund {
@@ -88,7 +90,8 @@ export function orderReceipt(
 
   let cogs = 0;
   for (const l of items) {
-    const kept = l.quantity - l.refundedQuantity;
+    const back = l.restockedQuantity ?? l.refundedQuantity;
+    const kept = l.quantity - back;
     const c = l.cost.unitCost * kept;
     cogs += c;
     const source = COST_SOURCE_LABEL[l.cost.source] + (l.cost.effectiveFrom ? ` from ${l.cost.effectiveFrom}` : "");
@@ -97,7 +100,7 @@ export function orderReceipt(
       label: `COGS: ${l.title}${l.variantTitle && l.variantTitle !== "Default Title" ? ` (${l.variantTitle})` : ""}`,
       value: -c,
       kind: "subtract",
-      detail: `${kept} × ${f2(l.cost.unitCost)} (${source})${l.refundedQuantity ? `; ${l.refundedQuantity} refunded and restocked` : ""}`,
+      detail: `${kept} × ${f2(l.cost.unitCost)} (${source})${l.refundedQuantity ? `; ${l.refundedQuantity} refunded, ${back} restocked` : ""}`,
     });
   }
 

@@ -27,6 +27,13 @@ const call = async (secret = "cron-secret-for-tests") => {
 };
 
 describe("scheduled sync answer", () => {
+  it("with strict, any failing connector is a failure", () => {
+    const shopifyOk = { store: 1, provider: "shopify", status: "success", records: 1 } as const;
+    const metaExpired = { store: 1, provider: "meta", status: "error", records: 0, message: "expired" } as const;
+    expect(cronOutcome([shopifyOk, metaExpired], true).status).toBe(500);
+    expect(cronOutcome([shopifyOk], true).status).toBe(200);
+  });
+
   it("one failing connector is a partial success, not a failure", () => {
     const shopifyOk = { store: 1, provider: "shopify", status: "success", records: 12 };
     const metaExpired = { store: 1, provider: "meta", status: "error", records: 0, message: "Error validating access token: Session has expired" };

@@ -269,6 +269,8 @@ export const orders = pgTable(
     salesChannel: text("sales_channel"),
     /** Carrier of the first shipping line (its source or carrier identifier). */
     shippingCarrier: text("shipping_carrier"),
+    /** Processing fee Shopify Payments actually charged (transaction fees); null for other gateways. */
+    paymentFee: money("payment_fee"),
   },
   (t) => [
     primaryKey({ columns: [t.storeId, t.id] }),
@@ -309,7 +311,7 @@ export const refunds = pgTable(
     /** Tax returned with this refund. */
     tax: money("tax").notNull().default(0),
     /** [{ lineId, quantity }] — used for refund rates and to reverse COGS. */
-    lines: jsonb("lines").$type<{ lineId: string; quantity: number }[]>().notNull().default([]),
+    lines: jsonb("lines").$type<{ lineId: string; quantity: number; restocked?: boolean }[]>().notNull().default([]),
   },
   (t) => [
     primaryKey({ columns: [t.storeId, t.id] }),

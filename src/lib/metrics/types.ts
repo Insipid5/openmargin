@@ -31,6 +31,8 @@ export interface OrderFact {
   carrier?: string | null;
   /** Carrier cost imported per order (CSV); overrides every shipping rule. */
   shippingOverride?: number | null;
+  /** Payment fee Shopify Payments actually charged; replaces the estimated gateway fee. */
+  actualPaymentFee?: number | null;
 }
 
 export interface RefundFact {
@@ -42,7 +44,7 @@ export interface RefundFact {
   tax?: number;
   /** The refunded order was the customer's first order (for new-customer revenue). */
   isNewCustomerOrder?: boolean;
-  /** COGS of refunded units; added back when items are assumed restocked. */
+  /** COGS of refunded units Shopify restocked; it comes back off COGS. */
   cogsReversed: number;
 }
 
@@ -133,7 +135,10 @@ export interface Summary {
   adSpendShare: number | null;
   /** (Net revenue − COGS − shipping − fees) / net revenue: what is left of each sale to pay for ads. */
   contributionRateBeforeAds: number | null;
+  /** MER at which ads pay for themselves before fixed costs: net revenue ÷ (net revenue − COGS − shipping − fees). */
   breakEvenRoas: number | null;
+  /** MER at which the whole business breaks even, fixed costs and expenses included: net revenue ÷ (net revenue − COGS − shipping − fees − fixed costs). */
+  fullBreakEvenMer: number | null;
   aov: number | null;
   newCustomers: number;
   returningOrders: number;

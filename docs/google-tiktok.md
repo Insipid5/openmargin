@@ -20,7 +20,7 @@ What Google documents and the script relies on:
 - Reports are read with `AdsApp.report(query).rows()` and `row["metrics.cost_micros"]` ([Reports](https://developers.google.com/google-ads/scripts/docs/concepts/reports)).
 - Limits: a script runs at most 30 minutes ([Limits](https://developers.google.com/google-ads/scripts/docs/limits)); URL fetches are capped at 20,000 a day (100,000 for Google Workspace accounts), 50 MB per request and 2 KB of URL ([Apps Script quotas](https://developers.google.com/apps-script/guides/services/quotas)). The script makes one request per 2,000 campaign days, so a daily run uses one or a few.
 
-Not verified yet: a run in a live Google Ads account (the script is tested against stand-ins for `AdsApp`, `UrlFetchApp`, `Utilities` and `Logger` in `tests/v05-ad-ingest.test.ts`, and its payload against the real endpoint in the e2e suite). Campaigns with no impressions on a day are not in Google's report; a day on which no campaign spent anything sends nothing, so an earlier value for that day stays.
+Tests: the script runs against stand-ins for `AdsApp`, `UrlFetchApp`, `Utilities` and `Logger` in `tests/v05-ad-ingest.test.ts`, and its payload against the real endpoint in the e2e suite. Campaigns with no impressions on a day are not in Google's report; a day on which no campaign spent anything sends nothing, so an earlier value for that day stays.
 
 ### The ingest address
 
