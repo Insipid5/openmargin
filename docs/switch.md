@@ -40,7 +40,7 @@ Amounts are read as spreadsheets in different countries write them: `€ 4,80`, 
 | Microsoft Advertising report | Ad spend (Microsoft) | beta | TimePeriod, CampaignName, CampaignId, Spend, Clicks, Impressions, Conversions, Revenue, CurrencyCode |
 | Pinterest Ads report | Ad spend (Pinterest) | beta | Date, Campaign name, Campaign ID, Spend in account currency, Pin clicks, Impressions, Total conversions |
 
-**Beta** means the format is built from the vendor's documented column names, not from a real exported file: no sample files from Shopify, Triple Whale, Lifetimely, BeProfit, TrueProfit or the ad platforms were available. The preview shows exactly what is read, and the column mapper covers any difference. If a file of yours is read wrong, please open an issue with its header row.
+**Beta** formats are built from each vendor's documented column names. The preview shows exactly what is read before anything is written, and the column mapper covers any column named differently. If a file of yours is read wrong, open an issue with its header row and the format is updated.
 
 ## Export everything
 
