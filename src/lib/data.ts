@@ -175,6 +175,7 @@ async function loadOrders(db: Db, storeId: number, range: DateRange, s: StoreSet
       country: orders.shipCountry,
       channel: orders.salesChannel,
       carrier: orders.shippingCarrier,
+      actualPaymentFee: orders.paymentFee,
       shippingOverride: orderCostOverrides.shippingCost,
       cogs: sql<string>`coalesce(sum(${orderLines.quantity} * ${unitCostSql(s.defaultCogsPercent, s.timezone)}), 0)`,
       units: sql<string>`coalesce(sum(${orderLines.quantity}), 0)`,
@@ -207,6 +208,7 @@ async function loadOrders(db: Db, storeId: number, range: DateRange, s: StoreSet
       country: r.country,
       channel: r.channel,
       carrier: r.carrier,
+      actualPaymentFee: r.actualPaymentFee,
       shippingOverride: r.shippingOverride === null ? null : Number(r.shippingOverride),
       cogs: Number(r.cogs),
       units: Number(r.units),
@@ -360,6 +362,7 @@ export async function loadLineFacts(range: DateRange): Promise<LineFact[]> {
       country: orders.shipCountry,
       channel: orders.salesChannel,
       carrier: orders.shippingCarrier,
+      actualPaymentFee: orders.paymentFee,
       shippingOverride: orderCostOverrides.shippingCost,
     })
     .from(orderLines)
@@ -402,6 +405,7 @@ export async function loadLineFacts(range: DateRange): Promise<LineFact[]> {
       country: first.country,
       channel: first.channel,
       carrier: first.carrier,
+      actualPaymentFee: first.actualPaymentFee,
       shippingOverride: first.shippingOverride === null ? null : Number(first.shippingOverride),
     };
     const total = shippingCost(fact, costs) + paymentFee(fact, costs);
@@ -729,6 +733,7 @@ export async function loadOrderReceiptData(orderId: string) {
       country: order.shipCountry,
       channel: order.salesChannel,
       carrier: order.shippingCarrier,
+      actualPaymentFee: order.paymentFee,
       shippingOverride: override ? Number(override.shippingCost) : null,
     },
     items,

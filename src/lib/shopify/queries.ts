@@ -44,9 +44,10 @@ const LINE_ITEM_FIELDS = /* GraphQL */ `
  * The orders page. `withAddress: false` leaves out the ship-to country: Shopify refuses
  * `shippingAddress` to apps without protected customer data access to addresses, and the
  * client then falls back to the query without it (country-based shipping rules cannot match).
- * Only the country code is read; no name, street or postcode.
+ * Only the country code is read; no name, street or postcode. `withFees` reads the processing
+ * fees Shopify Payments charged on each transaction, so the payment fee is the real one, not an estimate.
  */
-export function ordersQuery(withAddress = true) {
+export function ordersQuery(withAddress = true, withFees = true) {
   return /* GraphQL */ `
   query Orders($first: Int!, $after: String, $query: String) {
     orders(first: $first, after: $after, query: $query, sortKey: UPDATED_AT) {
@@ -76,7 +77,7 @@ export function ordersQuery(withAddress = true) {
           orders(first: 1, sortKey: CREATED_AT) { nodes { createdAt } }
         }
         shippingLines(first: 1) { nodes { title source } }
-        transactions(first: 5) { kind status gateway }
+        transactions(first: 5) { kind status gateway ${withFees ? "fees { amount { amount currencyCode } }" : ""} }
         lineItems(first: ${ORDER_LINES_FIRST}) {
           pageInfo { hasNextPage endCursor }
           nodes { ${LINE_ITEM_FIELDS} }
@@ -90,6 +91,9 @@ export function ordersQuery(withAddress = true) {
 
 export const ORDERS_QUERY = ordersQuery(true);
 export const ORDERS_QUERY_NO_ADDRESS = ordersQuery(false);
+/** Without the processing fees Shopify Payments charged: for API versions or apps that are refused them. */
+export const ORDERS_QUERY_NO_FEES = ordersQuery(true, false);
+export const ORDERS_QUERY_NO_ADDRESS_NO_FEES = ordersQuery(false, false);
 
 /** The rest of an order's line items, for orders with more than ORDER_LINES_FIRST. */
 export const ORDER_LINES_QUERY = /* GraphQL */ `

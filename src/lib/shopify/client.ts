@@ -6,6 +6,8 @@ import {
   ORDERS_PAGE_SIZE,
   ORDERS_QUERY,
   ORDERS_QUERY_NO_ADDRESS,
+  ORDERS_QUERY_NO_ADDRESS_NO_FEES,
+  ORDERS_QUERY_NO_FEES,
   VARIANTS_PAGE_SIZE,
   REFUNDS_BATCH_SIZE,
   REFUNDS_QUERY,
@@ -32,6 +34,10 @@ export class QueryTooExpensiveError extends ApiError {}
 /** Shopify's refusal of `shippingAddress` to an app without protected customer data access to addresses. */
 export function isAddressAccessError(message: string): boolean {
   return /shippingAddress|MailingAddress|protected customer data|not approved to access/i.test(message) && /access|approved|denied|permission/i.test(message);
+}
+
+export function isFeesAccessError(message: string): boolean {
+  return /\bfees\b|TransactionFee/i.test(message) && /access|approved|denied|permission|doesn't exist|does not exist|undefined field/i.test(message);
 }
 
 /** Shopify's advice: wait at least a second before retrying a throttled request. */
@@ -80,6 +86,8 @@ export class ShopifyClient {
   ordersPageSize = ORDERS_PAGE_SIZE;
   /** Set when Shopify refused the ship-to address: orders are then read without their country. */
   addressDenied = false;
+  /** Set when Shopify refused transaction fees: payment fees then come from cost rules or settings. */
+  feesDenied = false;
 
   constructor(private readonly opts: ShopifyClientOptions) {
     if (!isShopDomain(opts.shop)) throw new ApiError(`Not a .myshopify.com domain: ${opts.shop}`);
@@ -201,11 +209,19 @@ export class ShopifyClient {
     for (;;) {
       let json: unknown;
       try {
-        json = await this.request(this.addressDenied ? ORDERS_QUERY_NO_ADDRESS : ORDERS_QUERY, { first: this.ordersPageSize, after, query });
+        const q = this.addressDenied
+          ? this.feesDenied ? ORDERS_QUERY_NO_ADDRESS_NO_FEES : ORDERS_QUERY_NO_ADDRESS
+          : this.feesDenied ? ORDERS_QUERY_NO_FEES : ORDERS_QUERY;
+        json = await this.request(q, { first: this.ordersPageSize, after, query });
       } catch (err) {
         // No protected customer data access to addresses: read orders without the ship-to country.
         if (!this.addressDenied && err instanceof ApiError && isAddressAccessError(err.message)) {
           this.addressDenied = true;
+          continue;
+        }
+        // Transaction fees refused (scope or API version): estimate payment fees as before.
+        if (!this.feesDenied && err instanceof ApiError && isFeesAccessError(err.message)) {
+          this.feesDenied = true;
           continue;
         }
         // The cost estimate in queries.ts is not proven against a live store yet:

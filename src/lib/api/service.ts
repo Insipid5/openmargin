@@ -96,6 +96,7 @@ const SUMMARY_FIELDS = [
   "margin",
   "mer",
   "breakEvenRoas",
+  "fullBreakEvenMer",
   "aov",
   "newCustomers",
   "returningOrders",
@@ -104,7 +105,7 @@ const SUMMARY_FIELDS = [
   "metaRoas",
 ] as const satisfies readonly (keyof Summary)[];
 
-const RATIO_FIELDS = new Set(["margin", "mer", "breakEvenRoas", "ncRoas", "metaRoas"]);
+const RATIO_FIELDS = new Set(["margin", "mer", "breakEvenRoas", "fullBreakEvenMer", "ncRoas", "metaRoas"]);
 
 function pickSummary(s: Summary) {
   const out: Record<string, number | null> = {};

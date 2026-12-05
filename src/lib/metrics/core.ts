@@ -171,6 +171,7 @@ export function summarize(
     adSpendShare: ratio(adSpend, netRevenue),
     contributionRateBeforeAds: ratio(contributionBeforeAds, netRevenue),
     breakEvenRoas: contributionBeforeAds > 0 ? netRevenue / contributionBeforeAds : null,
+    fullBreakEvenMer: contributionBeforeAds - fixedCosts > 0 ? netRevenue / (contributionBeforeAds - fixedCosts) : null,
     // Like Shopify's AOV: (gross sales − discounts) ÷ orders, before shipping and tax.
     aov: ratio(grossSales - discounts - includedTax, count),
     newCustomers,

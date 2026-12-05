@@ -8,6 +8,9 @@
 
 - **Side-by-side check** (`/side-by-side`): five live checks on the synced data (revenue against Shopify's own totals, every variant with a cost, shipping and fees matched to a rule, ad spend complete, profit against your records) and a day-by-day comparison with a daily CSV from Triple Whale, Lifetimely, TrueProfit, BeProfit, Shopify's sales report or a spreadsheet. Columns are matched by name; each line shows matching days, totals and the likely reason for a difference: tax or shipping included on one side, refunds on another day, a time-zone shift, a channel missing, a currency ratio or spend counted twice. Nothing is stored. The demo has a sample Shopify report.
 - **Scale test** (`tests/scale.test.ts`): a generated store goes through the real Shopify client and sync against a stand-in for the Admin GraphQL API with Shopify's rate limit on a virtual clock, and every day must match the generator to the cent. CI runs 3,000 orders; `SCALE_ORDERS=120000` runs a year of a large store.
+- **Real Shopify Payments fees**: the sync reads the processing fee Shopify charged on each order's transactions (migration `0010_payment_fee`, a nullable column) and uses it instead of the estimate. Other gateways keep their cost rule or settings rate; the receipt says which. Orders synced before 0.6.0 get their fee at their next update, or all at once with **Re-read order details** in Costs (last 365 days).
+- **Break-even MER with fixed costs** under the Break-even MER tile and in the API (`fullBreakEvenMer`): the MER the whole business needs once fixed costs and expenses are paid, next to the MER at which ads alone pay for themselves.
+- README: Security, and Backups and updates.
 - README leads with what OpenMargin does well, a "Trust the numbers" section and a comparison with Triple Whale, Lifetimely, TrueProfit, BeProfit and Polar Analytics (prices checked 5 Dec 2026), with a page for each in `docs/compare/`.
 
 ## 0.5.0 (2026-12-04)

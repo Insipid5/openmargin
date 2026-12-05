@@ -61,7 +61,7 @@ A dashboard is only useful if its profit is right. OpenMargin is built so you ca
 |---|---|
 | Revenue matches Shopify | Net revenue + tax against Shopify's own order totals every day, to the cent; days that differ are listed with the orders behind them. |
 | Every variant has a cost | A dated COGS ledger: each order uses the cost valid on its order day, so a cost change never rewrites last month. Variants without a cost are listed. |
-| Shipping and fees follow your rules | Each order is matched to a shipping, payment and channel rule; orders no rule matched are listed instead of costing zero. Import your carrier's per-order file to use the billed amounts. |
+| Shipping and fees follow your rules | Shopify Payments fees are the ones Shopify charged. Each order is matched to a shipping, payment and channel rule; orders no rule matched are listed instead of costing zero. Import your carrier's per-order file to use the billed amounts. |
 | Ad spend is complete | Meta is stored per day and ad, so a re-sync never counts spend twice; imported reports replace each day and channel. A steady ratio against your other tool is flagged as a currency difference, double spend as an account counted twice. |
 | Profit matches your records | Upload a daily CSV from Triple Whale, Lifetimely, TrueProfit, BeProfit, Shopify's sales report or your own sheet. Columns are matched by name; each line gets matching days, totals and the likely reason for any difference (tax or shipping included on one side, refunds on another day, a time-zone shift, a missing channel, a currency). |
 
@@ -82,7 +82,7 @@ A dashboard is only useful if its profit is right. OpenMargin is built so you ca
 </picture>
 
 - **Net profit per day**: net revenue minus cost of goods, shipping and fulfilment, payment fees, ad spend and fixed costs, as a receipt, a daily chart and a revenue-to-profit waterfall. Ranges of 7, 30, 90 days or custom, compared with the period before.
-- **MER and break-even MER**: store revenue ÷ total ad spend (2.84× means $2.84 of revenue per $1 of ads), next to what Meta reports, and the MER at which ads pay for themselves.
+- **MER and break-even MER**: store revenue ÷ total ad spend (2.84× means $2.84 of revenue per $1 of ads), next to what Meta reports, the MER at which ads pay for themselves, and the higher MER that also covers fixed costs.
 - **CAC and new-customer ROAS**: ad spend per first-time customer, and first-order revenue ÷ ad spend.
 - **Meta campaigns against break-even**: campaigns, ad sets and ads with spend, purchases, CPA, CTR, Meta-reported ROAS and ROAS capped at your real store revenue, flagged when they are below break-even.
 - **Pixel attribution**: a Shopify custom pixel generated per store (copy, paste into Customer events) records visits, UTM tags, ad click ids and referrers, with consent checked through Shopify's Customer Privacy API and no emails, phones or IP addresses stored. Orders are joined to their journeys and credited per channel and campaign under first click, last click, last non-direct, linear or position-based (40/20/40) with a lookback you choose, split in whole cents. ROAS and profit after ads per channel, pixel revenue next to Meta-reported per campaign, a journey timeline on every order, and warnings when events stop or the match rate drops. See [docs/pixel.md](docs/pixel.md).
@@ -98,7 +98,7 @@ A dashboard is only useful if its profit is right. OpenMargin is built so you ca
 - **Why profit changed**: the change in net profit against the previous period split into orders, revenue per order, refunds, COGS, shipping, fees, ad spend and fixed costs, adding up to the cent. An optional plain-language summary comes from a local Ollama model or an OpenAI- or Anthropic-compatible endpoint with your key; it is off by default and only sends those totals.
 - **Read-only API and MCP server**: hashed, revocable read-only tokens for JSON endpoints (summary, daily, products, campaigns, cohorts, profit change, attribution, order journeys, cost rules, monthly P&L, Today, setup checks), an MCP server over HTTP and stdio with twelve tools for Claude and other assistants, and a CSV link for Google Sheets' `IMPORTDATA`. See [docs/api.md](docs/api.md).
 - **Customer cohorts**: revenue per customer 30, 60 and 90 days after the first order, by first-order month, with repeat rate, CAC per month and gross-margin LTV:CAC.
-- **Costs the way you are actually charged**: shipping by ship-to country, weight band and carrier (typed in or imported as a rate table), packaging per order, a pick fee per item, a payment fee per gateway (with Shopify Payments presets for the US, UK, Canada and Australia), a commission per sales channel (TikTok Shop, marketplaces), and dated expenses: one-off, weekly, monthly or yearly, an agency's % of ad spend or a % of revenue. Rules have start and end dates and a fixed precedence, money is worked out in cents, and every order receipt names the rule behind each cost ("Shipping: DHL EU 2–5 kg, DE, 2.40 kg → 7.84, rule #3"). **Test this rule** shows what a rule changes on the last 30 days before you save it; orders no rule matched are listed on Data health instead of costing zero. Re-importing a rate table or a per-order shipping cost file never doubles a cost. Ship-to countries need Shopify's protected customer data access to addresses. See [docs/cost-rules.md](docs/cost-rules.md).
+- **Costs the way you are actually charged**: shipping by ship-to country, weight band and carrier (typed in or imported as a rate table), packaging per order, a pick fee per item, payment fees as Shopify Payments actually charged them (read from each order's transactions; other gateways use a fee per gateway, with Shopify Payments presets for the US, UK, Canada and Australia), a commission per sales channel (TikTok Shop, marketplaces), and dated expenses: one-off, weekly, monthly or yearly, an agency's % of ad spend or a % of revenue. Rules have start and end dates and a fixed precedence, money is worked out in cents, and every order receipt names the rule behind each cost ("Shipping: DHL EU 2–5 kg, DE, 2.40 kg → 7.84, rule #3"). **Test this rule** shows what a rule changes on the last 30 days before you save it; orders no rule matched are listed on Data health instead of costing zero. Re-importing a rate table or a per-order shipping cost file never doubles a cost. Ship-to countries need Shopify's protected customer data access to addresses. See [docs/cost-rules.md](docs/cost-rules.md).
 - **Monthly P&L for the accountant**: one month line by line, with tax collected per ship-to country, printable as PDF and downloadable as a plain CSV or as a balanced journal in QuickBooks Online and Xero import layouts (beta).
 - **Daily P&L as CSV**: every cost line per day, for your accountant or your own spreadsheet.
 - **Three themes, light and dark**: Till, Halo and Meter; see [Pick your theme](#pick-your-theme).
@@ -296,6 +296,26 @@ Generate `APP_SECRET` once (`openssl rand -base64 32`) and write it into `.env`;
 
 Opening it over plain HTTP from another machine (for example `http://nas.lan:3000`) works: the login cookie is only marked `Secure` when the request came over HTTPS, directly or through a proxy that sends `X-Forwarded-Proto: https`.
 
+### Backups and updates
+
+**Back up** the database once a day. With Docker Compose:
+
+```bash
+docker compose exec -T db pg_dump -U app -Fc app > openmargin-$(date +%F).dump
+# restore into a fresh install: docker compose exec -T db pg_restore -U app -d app --clean < openmargin-2026-12-05.dump
+```
+
+With Railway, turn on backups for the Postgres service. With the embedded database, stop the app and copy `DATA_DIR`. Keep `APP_SECRET` with the backup: the saved Shopify and Meta credentials can only be read with it. **Import & export › Export everything** also downloads orders, refunds, products, costs, ad spend and settings as one ZIP, without credentials.
+
+**Update** by pulling the new version and starting it again. Migrations run on start.
+
+```bash
+git pull && docker compose up -d --build        # Docker Compose
+git pull && npm install && npm run build && npm start   # Node
+```
+
+Railway redeploys on its own when your fork gets the new commits. Read [CHANGELOG.md](CHANGELOG.md) before a minor version (0.6 → 0.7).
+
 ### Scheduled syncs
 
 Syncs start when you connect a source and when you press **Sync now**. For automatic syncs, and for the daily digest and alerts, set `CRON_SECRET` and call the endpoint from any scheduler (crontab, GitHub Actions, Railway cron), about once an hour:
@@ -337,7 +357,8 @@ The first sync reads up to 365 days of orders and ad data and saves its progress
 | Net profit | net revenue − COGS − shipping and fulfilment − payment fees − ad spend − fixed costs (monthly fixed costs spread evenly over the days) |
 | Contribution margin | net profit before fixed costs |
 | MER | net revenue ÷ total ad spend (also called blended ROAS) |
-| Break-even MER | net revenue ÷ (net revenue − COGS − shipping − payment fees) |
+| Break-even MER | net revenue ÷ (net revenue − COGS − shipping − payment fees): the MER at which ads pay for themselves |
+| Break-even MER with fixed costs | net revenue ÷ (net revenue − COGS − shipping − payment fees − fixed costs and expenses): the MER the whole business needs to break even. Shown under the break-even tile, and used on Today |
 | CAC | ad spend ÷ first-time customers |
 | New-customer ROAS | revenue from first orders, after their refunds ÷ ad spend |
 | AOV | (gross sales − discounts) ÷ orders, like Shopify |
@@ -381,6 +402,18 @@ Meta is synced. Google Ads spend per campaign arrives daily from a script you pa
 **Can I ask Claude or another assistant about my numbers?**
 Yes. Create a read-only token under **API & MCP** and connect the MCP server over HTTP or with `npx openmargin-mcp` from the repository. See [docs/api.md](docs/api.md).
 
+## Security
+
+Your data stays on your server: OpenMargin sends nothing to us, has no telemetry, and only talks to the APIs you connect.
+
+- Shopify, Meta and every other credential is encrypted with AES-256-GCM before it is stored, and never reaches the browser.
+- Customer names, emails and addresses are never requested. Customer IDs are replaced with a keyed hash before they are saved.
+- Every page, loader and API route checks the session, and the end-to-end tests check that signed-out requests get no data. API tokens are read-only, stored hashed and revocable.
+- Logins are throttled, sessions end on sign-out, and responses carry a strict Content-Security-Policy, HSTS and frame blocking.
+- CI runs `npm audit` and fails on any high or critical advisory, and runs lint and the full test suite on Postgres on every change.
+
+Details: [SECURITY.md](SECURITY.md). Report a problem privately through [GitHub security advisories](https://github.com/Insipid5/openmargin/security/advisories/new).
+
 ## Tech stack
 
 - [Next.js](https://nextjs.org) and [React](https://react.dev): app, server rendering and API routes
@@ -392,7 +425,7 @@ Yes. Create a read-only token under **API & MCP** and connect the MCP server ove
 
 ## Project status
 
-OpenMargin is under active development (0.6.0) and released early so stores can use it and shape it. Integrations marked **beta** are built from each platform's documentation and covered by tests; if anything looks off for your store, [open an issue](https://github.com/Insipid5/openmargin/issues) and it gets fixed fast. Every change is covered by the test suite (<!-- forge:test-counts:start -->382 unit and 289 end-to-end tests in the app, 53 in cloud control<!-- forge:test-counts:end -->, counted by `scripts/test-counts.mjs`).
+OpenMargin is under active development (0.6.0) and released early so stores can use it and shape it. Integrations marked **beta** are built from each platform's documentation and covered by tests; if anything looks off for your store, [open an issue](https://github.com/Insipid5/openmargin/issues) and it gets fixed fast. Every change is covered by the test suite (<!-- forge:test-counts:start -->438 unit and 303 end-to-end tests in the app, 67 in cloud control<!-- forge:test-counts:end -->, counted by `scripts/test-counts.mjs`).
 
 ## Community
 

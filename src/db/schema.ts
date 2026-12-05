@@ -269,6 +269,8 @@ export const orders = pgTable(
     salesChannel: text("sales_channel"),
     /** Carrier of the first shipping line (its source or carrier identifier). */
     shippingCarrier: text("shipping_carrier"),
+    /** Processing fee Shopify Payments actually charged (transaction fees); null for other gateways. */
+    paymentFee: money("payment_fee"),
   },
   (t) => [
     primaryKey({ columns: [t.storeId, t.id] }),

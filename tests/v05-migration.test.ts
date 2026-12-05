@@ -59,7 +59,7 @@ async function checkUpgraded(db: ReturnType<typeof drizzle<typeof schema>>, rows
 describe("0.4.0 → 0.5.0 migrations", () => {
   it("numbers the migrations 0008_cost_rules then 0009_switch_today, each with its snapshot", () => {
     const tags = journal().entries.map((e) => e.tag);
-    expect(tags.slice(-2)).toEqual(["0008_cost_rules", "0009_switch_today"]);
+    expect(tags.slice(8, 10)).toEqual(["0008_cost_rules", "0009_switch_today"]);
     const entries = journal().entries;
     entries.forEach((e, i) => {
       expect(e.idx).toBe(i);

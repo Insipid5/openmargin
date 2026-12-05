@@ -48,7 +48,7 @@ export interface ShopifyOrderNode {
   app?: { name: string | null } | null;
   shippingAddress?: { countryCodeV2: string | null } | null;
   shippingLines: Connection<{ title: string; source?: string | null }>;
-  transactions: { kind: string; status: string; gateway: string | null }[];
+  transactions: { kind: string; status: string; gateway: string | null; fees?: { amount: { amount: string; currencyCode: string } }[] }[];
   lineItems: Connection<ShopifyLineItemNode>;
   refunds: { id: string }[];
 }
@@ -125,6 +125,7 @@ export interface ParsedOrder {
     shipCountry: string | null;
     salesChannel: string | null;
     shippingCarrier: string | null;
+    paymentFee: number | null;
   };
   lines: ParsedLine[];
   /** Line items beyond the first page; fetch them with ORDER_LINES_QUERY from this cursor. */
@@ -141,6 +142,25 @@ function primaryGateway(node: ShopifyOrderNode): string | null {
     (t) => (t.kind === "SALE" || t.kind === "CAPTURE" || t.kind === "AUTHORIZATION") && t.status === "SUCCESS",
   );
   return tx?.gateway ?? node.paymentGatewayNames[0] ?? null;
+}
+
+/**
+ * Processing fees Shopify Payments charged on the order's successful sales and captures, in the
+ * order's currency. Null when Shopify reports none (other gateways, or fees not read): the payment
+ * fee then comes from cost rules or settings.
+ */
+export function actualPaymentFee(node: Pick<ShopifyOrderNode, "transactions" | "currencyCode">): number | null {
+  let total = 0;
+  let seen = false;
+  for (const t of node.transactions) {
+    if (!(t.kind === "SALE" || t.kind === "CAPTURE") || t.status !== "SUCCESS" || !t.fees?.length) continue;
+    for (const f of t.fees) {
+      if (f.amount.currencyCode !== node.currencyCode) return null;
+      total += Number(f.amount.amount);
+      seen = true;
+    }
+  }
+  return seen && Number.isFinite(total) ? Math.round(total * 100) / 100 : null;
 }
 
 const SOURCE_NAMES: Record<string, string> = { web: "Online Store", pos: "Point of Sale", shopify_draft_order: "Draft Orders", iphone: "Shopify mobile", android: "Shopify mobile" };
@@ -216,6 +236,7 @@ export function parseOrder(node: ShopifyOrderNode): ParsedOrder {
       shipCountry: node.shippingAddress?.countryCodeV2?.toUpperCase() ?? null,
       salesChannel: salesChannelOf(node),
       shippingCarrier: carrierOf(node.shippingLines.nodes[0]),
+      paymentFee: actualPaymentFee(node),
     },
     lines,
     moreLines: more,

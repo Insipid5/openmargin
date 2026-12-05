@@ -105,6 +105,10 @@ describe("summarize", () => {
     expect(s.ncRoas).toBeCloseTo(110 / 50, 6);
     const beforeAds = 160 - 50 - 10 - s.paymentFees;
     expect(s.breakEvenRoas).toBeCloseTo(160 / beforeAds, 6);
+    // The full break-even also has to cover fixed costs, so it is higher whenever there are any.
+    if (beforeAds - s.fixedCosts > 0) expect(s.fullBreakEvenMer).toBeCloseTo(160 / (beforeAds - s.fixedCosts), 6);
+    else expect(s.fullBreakEvenMer).toBeNull();
+    if (s.fixedCosts > 0 && s.fullBreakEvenMer !== null) expect(s.fullBreakEvenMer).toBeGreaterThan(s.breakEvenRoas!);
   });
 
   it("takes tax out of tax-inclusive orders and reconciles with Shopify total sales", () => {
@@ -131,6 +135,7 @@ describe("summarize", () => {
     expect(empty.cac).toBeNull();
     expect(empty.margin).toBeNull();
     expect(empty.breakEvenRoas).toBeNull();
+    expect(empty.fullBreakEvenMer).toBeNull();
     expect(empty.netProfit).toBeCloseTo(-70, 6);
   });
 });
