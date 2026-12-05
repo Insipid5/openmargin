@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { orderCosts, type CostRule } from "@/lib/metrics/cost-rules";
 import type { CostSettings, OrderFact } from "@/lib/metrics/types";
 import { isFeesAccessError } from "@/lib/shopify/client";
-import { actualPaymentFee } from "@/lib/shopify/parse";
+import { actualPaymentFee, parseOrder, parseRefund } from "@/lib/shopify/parse";
 import { ORDERS_QUERY, ORDERS_QUERY_NO_FEES } from "@/lib/shopify/queries";
 
 const BASE: CostSettings = {
@@ -94,5 +94,66 @@ describe("0.6.0 migration", () => {
     const journal = JSON.parse(readFileSync("./drizzle/meta/_journal.json", "utf8")) as { entries: { tag: string }[] };
     expect(journal.entries.map((e) => e.tag).slice(9, 11)).toEqual(["0009_switch_today", "0010_payment_fee"]);
     expect(readFileSync("./drizzle/0010_payment_fee.sql", "utf8")).toMatch(/ALTER TABLE "orders" ADD COLUMN "payment_fee" numeric\(14, 2\);/);
+  });
+});
+
+describe("gift cards", () => {
+  const money = (amount: string) => ({ shopMoney: { amount } });
+  const line = (id: string, price: string, isGiftCard = false) => ({
+    id,
+    title: id,
+    variantTitle: null,
+    sku: null,
+    quantity: 1,
+    isGiftCard,
+    product: null,
+    variant: null,
+    originalUnitPriceSet: money(price),
+    totalDiscountSet: null,
+  });
+
+  it("leaves gift cards sold out of sales, like Shopify's reports", () => {
+    const o = parseOrder({
+      id: "gid://shopify/Order/1",
+      name: "#1",
+      createdAt: "2026-12-01T10:00:00Z",
+      updatedAt: "2026-12-01T10:00:00Z",
+      cancelledAt: null,
+      test: false,
+      currencyCode: "USD",
+      taxesIncluded: false,
+      displayFinancialStatus: "PAID",
+      paymentGatewayNames: ["shopify_payments"],
+      subtotalPriceSet: money("75"),
+      totalDiscountsSet: null,
+      totalShippingPriceSet: money("0"),
+      totalTaxSet: money("0"),
+      totalPriceSet: money("75"),
+      customer: null,
+      shippingLines: { nodes: [] },
+      transactions: [],
+      lineItems: { nodes: [line("a", "25"), line("gc", "50", true)] },
+      refunds: [],
+    });
+    expect(o.lines.map((l) => l.id)).toEqual(["a"]);
+    expect(o.order.grossSales).toBe(25);
+    expect(o.order.totalPrice).toBe(75);
+  });
+
+  it("does not count a refunded gift card as a refund of sales", () => {
+    const r = parseRefund({
+      id: "gid://shopify/Refund/1",
+      createdAt: "2026-12-02T10:00:00Z",
+      order: { id: "gid://shopify/Order/1" },
+      totalRefundedSet: money("60"),
+      refundLineItems: {
+        nodes: [
+          { quantity: 1, lineItem: { id: "a" }, subtotalSet: money("10"), totalTaxSet: null },
+          { quantity: 1, lineItem: { id: "gc", isGiftCard: true }, subtotalSet: money("50"), totalTaxSet: null },
+        ],
+      },
+    });
+    expect(r.amount).toBe(10);
+    expect(r.lines).toEqual([{ lineId: "a", quantity: 1 }]);
   });
 });

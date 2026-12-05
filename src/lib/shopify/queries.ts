@@ -22,7 +22,7 @@
 export const ORDERS_PAGE_SIZE = 8;
 export const ORDER_LINES_FIRST = 10;
 export const ORDER_LINES_PAGE_SIZE = 100;
-export const REFUNDS_BATCH_SIZE = 8;
+export const REFUNDS_BATCH_SIZE = 6;
 export const REFUND_LINES_PAGE_SIZE = 100;
 export const VARIANTS_PAGE_SIZE = 200;
 
@@ -34,6 +34,7 @@ const LINE_ITEM_FIELDS = /* GraphQL */ `
   variantTitle
   sku
   quantity
+  isGiftCard
   product { id }
   variant { id }
   originalUnitPriceSet { ${money} }
@@ -107,7 +108,7 @@ export const ORDER_LINES_QUERY = /* GraphQL */ `
   }
 `;
 
-const REFUND_LINE_FIELDS = `quantity lineItem { id } totalTaxSet { ${money} }`;
+const REFUND_LINE_FIELDS = `quantity lineItem { id isGiftCard } subtotalSet { ${money} } totalTaxSet { ${money} }`;
 
 /** Refund details by ID: money returned, the tax inside it, and which line items. */
 export const REFUNDS_QUERY = /* GraphQL */ `

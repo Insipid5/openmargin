@@ -384,6 +384,15 @@ For knowing your real profit, yes: net profit per day after every cost, MER, CAC
 **Can I trust its numbers?**
 Check them on your own store: the [Side-by-side check](#trust-the-numbers-before-you-switch) compares revenue with Shopify's own totals to the cent and compares any daily export from your current tool, line by line, with the reason for each difference. The profit maths is plain TypeScript with unit tests, and a 120,000-order generated store matches to the cent through the real sync.
 
+**How are refunds, gift cards, duties, chargebacks and subscriptions counted?**
+- Refunds count on the day the money went back, like Shopify's reports. Refunded units are treated as restocked, so their cost of goods comes back.
+- Gift cards you sell are not sales (you owe the goods); orders paid with a gift card count in full, as in Shopify's reports.
+- Duties, tips and import taxes collected at checkout are passed on, not revenue; the revenue check against Shopify names them.
+- Shopify Payments fees are the ones Shopify charged, including any extra fees it lists on the transaction.
+- Chargebacks and dispute fees go in as a one-off expense on the day; recurring costs as a weekly, monthly or yearly expense.
+- Subscription renewals (Shopify Subscriptions, Recharge and others) arrive as ordinary Shopify orders and count on the day they are charged.
+- Landed cost: put freight and duties you pay into each variant's unit cost in the dated COGS ledger, so each order uses the cost that applied that day.
+
 **Should I switch straight away?**
 Run it next to your current tool for two weeks with the Side-by-side check, then cancel the subscription once every line matches or you know why it differs. Your costs, ad spend and expenses import from Triple Whale, Lifetimely, TrueProfit, BeProfit and Shopify in minutes.
 
@@ -407,10 +416,12 @@ Yes. Create a read-only token under **API & MCP** and connect the MCP server ove
 Your data stays on your server: OpenMargin sends nothing to us, has no telemetry, and only talks to the APIs you connect.
 
 - Shopify, Meta and every other credential is encrypted with AES-256-GCM before it is stored, and never reaches the browser.
-- Customer names, emails and addresses are never requested. Customer IDs are replaced with a keyed hash before they are saved.
+- Customer names, emails, phone numbers and street addresses are never requested. The only part of an address read is the ship-to country, for shipping rules. Customer IDs are replaced with a keyed hash before they are saved.
 - Every page, loader and API route checks the session, and the end-to-end tests check that signed-out requests get no data. API tokens are read-only, stored hashed and revocable.
 - Logins are throttled, sessions end on sign-out, and responses carry a strict Content-Security-Policy, HSTS and frame blocking.
 - CI runs `npm audit` and fails on any high or critical advisory, and runs lint and the full test suite on Postgres on every change.
+
+- Hosted Cloud gives each customer their own app, their own database with its own password, and their own encryption secret; nothing is shared between stores. See [docs/cloud.md](docs/cloud.md).
 
 Details: [SECURITY.md](SECURITY.md). Report a problem privately through [GitHub security advisories](https://github.com/Insipid5/openmargin/security/advisories/new).
 
@@ -425,7 +436,7 @@ Details: [SECURITY.md](SECURITY.md). Report a problem privately through [GitHub 
 
 ## Project status
 
-OpenMargin is under active development (0.6.0) and released early so stores can use it and shape it. Integrations marked **beta** are built from each platform's documentation and covered by tests; if anything looks off for your store, [open an issue](https://github.com/Insipid5/openmargin/issues) and it gets fixed fast. Every change is covered by the test suite (<!-- forge:test-counts:start -->438 unit and 303 end-to-end tests in the app, 67 in cloud control<!-- forge:test-counts:end -->, counted by `scripts/test-counts.mjs`).
+OpenMargin is under active development (0.6.0) and released early so stores can use it and shape it. Integrations marked **beta** are built from each platform's documentation and covered by tests; if anything looks off for your store, [open an issue](https://github.com/Insipid5/openmargin/issues) and it gets fixed fast. Every change is covered by the test suite (<!-- forge:test-counts:start -->440 unit and 303 end-to-end tests in the app, 67 in cloud control<!-- forge:test-counts:end -->, counted by `scripts/test-counts.mjs`).
 
 ## Community
 

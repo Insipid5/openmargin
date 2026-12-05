@@ -22,7 +22,12 @@ export interface ShopifyLineItemNode {
   variant: { id: string } | null;
   originalUnitPriceSet: MoneySet;
   totalDiscountSet: MoneySet | null;
+  /** Gift cards sold are money owed, not sales (as in Shopify's reports); they count when redeemed. */
+  isGiftCard?: boolean | null;
 }
+
+/** Lines that are sales: everything except gift cards sold. */
+const isSale = (li: ShopifyLineItemNode) => !li.isGiftCard;
 
 export interface ShopifyOrderNode {
   id: string;
@@ -58,7 +63,7 @@ export interface ShopifyRefundNode {
   createdAt: string;
   order: { id: string };
   totalRefundedSet: MoneySet;
-  refundLineItems: Connection<{ quantity: number; lineItem: { id: string }; totalTaxSet: MoneySet | null }>;
+  refundLineItems: Connection<{ quantity: number; lineItem: { id: string; isGiftCard?: boolean | null }; subtotalSet?: MoneySet | null; totalTaxSet: MoneySet | null }>;
   refundShippingLines?: Connection<{ taxAmountSet: MoneySet | null }>;
 }
 
@@ -209,7 +214,7 @@ export function grossSalesOf(lines: readonly ParsedLine[]): number {
 }
 
 export function parseOrder(node: ShopifyOrderNode): ParsedOrder {
-  const lines = node.lineItems.nodes.map((li) => parseLineItem(node.id, li));
+  const lines = node.lineItems.nodes.filter(isSale).map((li) => parseLineItem(node.id, li));
   const firstOrder = node.customer?.orders?.nodes[0]?.createdAt ?? node.createdAt;
   const more = node.lineItems.pageInfo?.hasNextPage ? (node.lineItems.pageInfo.endCursor ?? null) : null;
 
@@ -256,13 +261,15 @@ export function parseRefund(node: ShopifyRefundNode): ParsedRefund {
   const lineTax = node.refundLineItems.nodes.reduce((s, n) => s + amount(n.totalTaxSet), 0);
   const shippingTax = (node.refundShippingLines?.nodes ?? []).reduce((s, n) => s + amount(n.taxAmountSet), 0);
   const tax = Math.min(total, round2(lineTax + shippingTax));
+  // A refunded gift card was never counted as a sale, so it is not a refund of sales either.
+  const giftCards = node.refundLineItems.nodes.filter((n) => n.lineItem.isGiftCard).reduce((s, n) => s + amount(n.subtotalSet ?? null), 0);
   return {
     id: node.id,
     orderId: node.order.id,
     createdAt: new Date(node.createdAt),
-    amount: round2(Math.max(0, total - tax)),
+    amount: round2(Math.max(0, total - tax - giftCards)),
     tax,
-    lines: node.refundLineItems.nodes.map((n) => ({ lineId: n.lineItem.id, quantity: n.quantity })),
+    lines: node.refundLineItems.nodes.filter((n) => !n.lineItem.isGiftCard).map((n) => ({ lineId: n.lineItem.id, quantity: n.quantity })),
   };
 }
 
@@ -288,7 +295,7 @@ export function parseOrderLinesPage(json: unknown, orderId: string): { lines: Pa
   const conn = (json as { data?: { order?: { lineItems?: Connection<ShopifyLineItemNode> } | null } }).data?.order?.lineItems;
   if (!conn) throw new Error("Shopify response has no data.order.lineItems");
   return {
-    lines: conn.nodes.map((li) => parseLineItem(orderId, li)),
+    lines: conn.nodes.filter(isSale).map((li) => parseLineItem(orderId, li)),
     pageInfo: conn.pageInfo ?? { hasNextPage: false, endCursor: null },
   };
 }
