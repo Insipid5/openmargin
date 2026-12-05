@@ -10,6 +10,7 @@ import {
   CircleUser,
   Coins,
   FileSpreadsheet,
+  GitCompareArrows,
   HeartPulse,
   KeyRound,
   LayoutDashboard,
@@ -43,6 +44,7 @@ const REPORTS = [
   { href: "/profit-change", label: "Why profit changed", icon: TrendingUp },
   { href: "/pnl", label: "Monthly P&L", icon: FileSpreadsheet },
   { href: "/data-health", label: "Data health", icon: HeartPulse },
+  { href: "/side-by-side", label: "Side-by-side check", icon: GitCompareArrows },
 ];
 
 const SETUP = [
